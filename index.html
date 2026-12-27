@@ -1,345 +1,167 @@
 <!doctype html>
 <html lang="tr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>OPERASYON: SINIR HATTI — Karargâh Prototipi</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>OPERASYON: SINIR HATTI</title>
 <style>
-:root{color-scheme:dark}
-*{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#84958a;font-family:system-ui,Arial}
-canvas{display:block}
-#brand,#network,#mission,#help,#message{position:fixed;z-index:5;background:#17231ee8;border:1px solid #a4ad99;border-radius:10px;color:#fff;padding:10px;box-shadow:0 3px 14px #0005}
-#brand{top:10px;left:10px;font-weight:800;letter-spacing:.5px}
-#network{top:58px;right:10px;width:190px;font-size:12px}
-#network input{width:100%;margin:5px 0;padding:8px;border:1px solid #687666;border-radius:6px;background:#26352b;color:white}
-button{border:0;border-radius:6px;padding:8px 10px;margin:3px;background:#d6bd7c;color:#1c241b;font-weight:700}
-#netState{margin:5px 0;color:#d7e7c8}
-#mission{top:60px;left:10px;max-width:210px;font-size:13px}
-#help{left:10px;bottom:10px;font-size:12px;line-height:1.5}
-#message{display:none;left:50%;top:28%;transform:translateX(-50%);max-width:85%;text-align:center}
-#mobile{display:none;position:fixed;left:20px;bottom:22px;width:132px;height:132px;z-index:6;touch-action:none}
-#base{width:132px;height:132px;border:2px solid #ffffff80;border-radius:50%;background:#ffffff30}
-#stick{position:absolute;left:40px;top:40px;width:48px;height:48px;border-radius:50%;background:#e2d0a0}
-#look{display:none;position:fixed;right:0;bottom:0;width:56%;height:55%;z-index:4;touch-action:none}
-#talk{display:none;position:fixed;right:20px;bottom:25px;z-index:7;width:70px;height:70px;border-radius:50%}
-@media(pointer:coarse){#mobile,#look,#talk{display:block}#help{bottom:165px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101713;color:#eef2e9;font-family:Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+#brand{position:absolute;left:14px;top:13px;font-size:11px;letter-spacing:2px;color:#d8dfd0;text-shadow:0 2px 5px #000}
+#mission{position:absolute;left:14px;top:43px;background:#101a16cc;border-left:3px solid #c4a45a;padding:9px 12px;max-width:min(310px,70vw);border-radius:3px}
+#mission strong{display:block;font-size:12px;letter-spacing:1px;margin-bottom:4px}
+#objective{font-size:12px;color:#d2dacd;line-height:1.35}
+#timer{font-size:11px;color:#e6c77a;margin-top:5px}
+#menuBtn{position:absolute;right:13px;top:12px;width:42px;height:42px;border:1px solid #d6dfd255;border-radius:5px;background:#101a16dc;color:white;font-size:25px;line-height:30px;pointer-events:auto}
+#menu{display:none;position:absolute;right:13px;top:60px;width:210px;padding:8px;background:#101a16f2;border:1px solid #788477;border-radius:5px;pointer-events:auto;box-shadow:0 8px 28px #0009}
+#menu button,#menu input{width:100%;margin:4px 0;padding:10px;background:#26362d;color:#edf2e9;border:1px solid #657364;border-radius:3px;font-size:12px}
+#menu .hint{font-size:10px;color:#aeb9ab;padding:5px;line-height:1.4}
+#prompt{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);background:#101a16dd;padding:8px 13px;border-radius:3px;font-size:12px;display:none;white-space:nowrap}
+#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#101a16e8;padding:10px 16px;border:1px solid #b9a15d;border-radius:3px;font-size:13px;display:none;text-align:center}
+#cross{position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid #ffffffaa;border-radius:50%;transform:translate(-50%,-50%)}
+#mobile{position:absolute;inset:0;display:none;pointer-events:none}
+#stick{position:absolute;left:22px;bottom:28px;width:116px;height:116px;border:1px solid #ffffff55;border-radius:50%;background:#101a1666;pointer-events:auto}
+#nub{position:absolute;width:42px;height:42px;left:36px;top:36px;border-radius:50%;background:#dce5d477;border:1px solid #fff8}
+#act{position:absolute;right:24px;bottom:40px;width:66px;height:66px;border-radius:50%;border:1px solid #fff8;background:#26382ccc;color:white;pointer-events:auto}
+#look{position:absolute;right:0;top:0;width:55%;height:72%;pointer-events:auto}
+#status{position:absolute;right:15px;bottom:12px;font-size:10px;color:#d7dfd0;text-shadow:0 1px 4px #000}
+@media(pointer:coarse){#mobile{display:block}#cross{opacity:.4}}
 </style>
 </head>
 <body>
-<div id="brand">🇹🇷 OPERASYON: SINIR HATTI</div>
-<div id="mission"><b>GÖREV — KARAKOLU TANI</b><br>Komutanın yanına git ve E / KONUŞ düğmesine bas.</div>
-<div id="network">
- <b>İKİ OYUNCULU ODA</b><div id="netState">Bağlantı bekleniyor</div>
- <button id="create">Oda oluştur</button><div id="roomCode"></div>
- <input id="roomInput" placeholder="Arkadaşının oda kodu">
- <button id="join">Odaya katıl</button>
+<div id="game"></div>
+<div id="hud">
+ <div id="brand">OPERASYON / SINIR HATTI</div>
+ <div id="mission"><strong id="missionTitle">GÖREV 01 · KARARGÂHA GİRİŞ</strong><div id="objective">Nöbetçi kulübesine git ve görev emrini al.</div><div id="timer">SÜRE 01:00</div></div>
+ <button id="menuBtn" aria-label="Menü">⋮</button>
+ <div id="menu">
+  <button id="resume">Oyuna dön</button>
+  <button id="restart">Görevi yeniden başlat</button>
+  <button id="sound">Ses: Kapalı</button>
+  <div class="hint">Hareket: WASD / yön tuşları<br>Yaklaş ve etkileşim: E<br>Mobilde sol joystick, sağ alanla kamera.</div>
+  <input id="room" maxlength="8" placeholder="Oda kodu (çok oyunculu)">
+  <button id="host">Oda oluştur</button><button id="join">Odaya katıl</button>
+  <div class="hint" id="netStatus">Çok oyunculu bağlantı bekliyor.</div>
+ </div>
+ <div id="prompt">E · Etkileşim</div><div id="toast"></div><div id="cross"></div>
+ <div id="mobile"><div id="stick"><div id="nub"></div></div><div id="look"></div><button id="act">ETKİLEŞ</button></div>
+ <div id="status">KARARGÂH · GÜNDÜZ</div>
 </div>
-<div id="help">WASD: hareket · Fare: bakış · E: konuş<br>Telefon: sol joystick + sağ alanda kaydırma</div>
-<div id="mobile"><div id="base"></div><div id="stick"></div></div>
-<div id="look"></div><button id="talk">KONUŞ</button>
-<div id="message"></div>
-
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script type="module">
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-
-/* Temel sahne: düşük/orta seviye telefonlar için gölge ve geometri bütçesi sınırlı. */
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9baea6);
-scene.fog=new THREE.Fog(0x9baea6,105,260);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,400);
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"low-power"});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.shadowMap.enabled=false;
-document.body.appendChild(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(0xe8f0e8,0x59634d,2.0));
-const sun=new THREE.DirectionalLight(0xffe7c3,2.0);
-sun.position.set(-45,90,35);scene.add(sun);
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(()=>{
+const root=document.getElementById('game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x87958b);scene.fog=new THREE.Fog(0x87958b,48,155);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,260);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdce8e0,0x394339,2.0));
+const sun=new THREE.DirectionalLight(0xffe8c8,2.0);sun.position.set(-35,55,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
-const M={
- grass:mat(0x65784f),road:mat(0x77796f),concrete:mat(0xaaa995),
- plaster:mat(0xb8b29d),roof:mat(0x424c43),dark:mat(0x27342d),
- glass:mat(0x304b55,.35),metal:mat(0x515a54,.55),wood:mat(0x69543d),
- uniform:mat(0x59694c),pants:mat(0x424e3b),skin:mat(0xc58f6c),
- boot:mat(0x252923),helmet:mat(0x354331),vest:mat(0x4a5940),
-};
-function mesh(geo,material,x,y,z,parent=scene){
- const o=new THREE.Mesh(geo,material);o.position.set(x,y,z);parent.add(o);return o;
+const grass=mat(0x596b4d),concrete=mat(0x777d75),wallmat=mat(0x777d70),roofmat=mat(0x424b43),dark=mat(0x26332c),glass= new THREE.MeshStandardMaterial({color:0x829b9b,metalness:.25,roughness:.3}),wood=mat(0x665b46),skin=mat(0xc69b79),uniform=mat(0x53634b),vest=mat(0x343f32),black=mat(0x202521);
+function box(x,y,z,sx,sy,sz,m,shadow=true){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o}
+function cylinder(x,y,z,rt,rb,h,m,n=8){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
+for(let i=0;i<14;i++){let x=(Math.random()-.5)*230,z=(Math.random()-.5)*230;let h=12+Math.random()*23;let m=new THREE.Mesh(new THREE.ConeGeometry(18+Math.random()*12,h,5),mat(i%2?0x68766c:0x788078));m.position.set(x,h/2-2,z);scene.add(m)}
+// Main roads and paved parade square
+box(0,.01,12,16,.12,104,concrete);box(0,.02,-18,88,.14,25,concrete);
+for(let z=-34;z<58;z+=9)box(0,.09,z,.18,.02,3,mat(0xc6c6a6),false);
+// Perimeter walls: tall, with a guarded gate opening on south side
+const wy=3.4, wt=1.2;
+box(-48,wy/2,0,wt,wy,104,wallmat);box(48,wy/2,0,wt,wy,104,wallmat);
+box(0,wy/2,-52,96,wy,wt,wallmat);
+box(-17,wy/2,52,62,wy,wt,wallmat);box(35,wy/2,52,26,wy,wt,wallmat);
+for(let x=-47;x<=47;x+=8){box(x,3.55,-52,.22,.22,1.4,dark,false);box(x,3.55,52,.22,.22,1.4,dark,false)}
+// gate pillars and barrier
+for(let x of [-5.5,5.5]){box(x,2.3,52,1.3,4.6,1.5,concrete);box(x,4.7,52,1.8,.3,2,roofmat)}
+box(0,2.4,51.5,8,.18,.35,mat(0xc4b98d));
+const barrier=box(0,1.5,49,8,.25,.35,mat(0xc3b9a1));barrier.rotation.z=-.12;
+// Buildings with roof overhang, windows, doors
+function building(x,z,w,d,h,name){
+ box(x,h/2,z,w,h,d,concrete);box(x,h+.28,z,w+1,.55,d+1,roofmat);
+ box(x,h*.52,z+d/2+.04,1.8,2.2,.12,wood);
+ for(let xx of [-w*.32,w*.32]){box(x+xx,h*.67,z+d/2+.11,1.25,1.0,.13,glass);box(x+xx,h*.67,z+d/2+.19,1.35,.09,.08,dark)}
+ box(x,h+.04,z-d/2-.15,w+.4,.18,.3,dark);
+ const sign=box(x,h+1.2,z+d/2+.16,Math.min(w*.7,8),.45,.14,mat(0x3b4c3e));sign.userData.label=name;
+ return {x,z,w,d};
 }
-function box(w,h,d,material,x,y,z,parent=scene){
- return mesh(new THREE.BoxGeometry(w,h,d),material,x,y,z,parent);
+const barracks=building(-25,-19,18,13,5.5,'PERSONEL');
+const dining=building(22,-20,16,13,5,'YEMEKHANE');
+const command=building(-25,17,19,14,5.7,'KOMUTANLIK');
+const depot=building(24,18,15,12,4.7,'İKMAL');
+const ops=building(0,-39,17,8,4.2,'GÖREV MERKEZİ');
+// watch towers
+function tower(x,z){box(x,3,z,2.2,6,2.2,wood);box(x,6.5,z,4.4,.35,4.4,roofmat);box(x,5.5,z,3.8,1.6,3.8,wood);for(let dx of [-1.2,1.2])box(x+dx,5.5,z, .12,1.2,.12,dark);box(x,7.2,z,4.8,.18,4.8,dark)}
+[[-46,-46],[46,-46],[-46,46],[46,46]].forEach(p=>tower(...p));
+// flag with accurate crescent/star canvas texture
+const c=document.createElement('canvas');c.width=512;c.height=320;const cx=c.getContext('2d');cx.fillStyle='#e30a17';cx.fillRect(0,0,512,320);cx.fillStyle='white';cx.beginPath();cx.arc(220,160,83,0,Math.PI*2);cx.fill();cx.fillStyle='#e30a17';cx.beginPath();cx.arc(245,143,67,0,Math.PI*2);cx.fill();function star(ctx,x,y,r){ctx.beginPath();for(let i=0;i<10;i++){let a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.42:r;ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath();ctx.fill()}star(cx,320,160,42);
+const flagtex=new THREE.CanvasTexture(c);const pole=cylinder(-1,5,47,.09,.12,10,mat(0x8c918b),10);const flag=new THREE.Mesh(new THREE.PlaneGeometry(4.4,2.75),new THREE.MeshStandardMaterial({map:flagtex,side:THREE.DoubleSide}));flag.position.set(1.25,8.3,47);scene.add(flag);
+// Trees outside and inside sparse
+function tree(x,z,s=1){cylinder(x,1.3*s,z,.18*s,.3*s,2.6*s,wood,7);let a=new THREE.Mesh(new THREE.ConeGeometry(1.5*s,3.6*s,7),mat(0x405b42));a.position.set(x,3.2*s,z);a.castShadow=true;scene.add(a);let b=new THREE.Mesh(new THREE.ConeGeometry(1.15*s,2.8*s,7),mat(0x536b4d));b.position.set(x,4.4*s,z);scene.add(b)}
+for(let i=0;i<60;i++){let x=(Math.random()-.5)*100,z=(Math.random()-.5)*110;if(Math.abs(x)>34||Math.abs(z)>43)tree(x,z,.7+Math.random()*.65)}
+// Character model: stylized but proportioned human
+function person(isCommander=false){
+ const g=new THREE.Group();const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.62,4,8),isCommander?mat(0x344b3c):uniform);torso.position.y=1.45;g.add(torso);
+ const chest=new THREE.Mesh(new THREE.BoxGeometry(.82,.52,.38),vest);chest.position.set(0,1.55,.04);g.add(chest);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.25,12,10),skin);head.position.y=2.12;g.add(head);
+ const helmet=new THREE.Mesh(new THREE.SphereGeometry(.29,12,8,0,Math.PI*2,0,Math.PI*.55),isCommander?mat(0x414b42):mat(0x4d6047));helmet.position.y=2.29;g.add(helmet);
+ const legs=[],arms=[];
+ for(let side of [-1,1]){let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.55,3,6),uniform);leg.position.set(side*.2,.53,0);g.add(leg);legs.push(leg);
+ let arm=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.5,3,6),uniform);arm.position.set(side*.51,1.45,0);arm.rotation.z=side*-.12;g.add(arm);arms.push(arm)}
+ const belt=new THREE.Mesh(new THREE.BoxGeometry(.78,.12,.42),dark);belt.position.y=1.12;g.add(belt);
+ g.userData={legs,arms,phase:Math.random()*6.28};return g;
 }
-
-/* Arazi ve yollar */
-box(260,1,260,M.grass,0,-.6,0);
-box(12,.08,150,M.road,0,-.06,0);
-box(100,.08,10,M.road,0,-.05,19);
-box(100,.08,9,M.road,0,-.05,-30);
-for(let i=0;i<18;i++){
- const a=i/18*Math.PI*2,r=125+(i%3)*8,h=30+(i%5)*7;
- const mountain=mesh(new THREE.ConeGeometry(23,h,5),mat(i%2?0x75877c:0x65796e),
- Math.cos(a)*r,h/2-1,Math.sin(a)*r);
- mountain.rotation.y=i*.23;
-}
-
-/* Çam ağaçları */
-function tree(x,z,s=1){
- mesh(new THREE.CylinderGeometry(.16*s,.25*s,1.5*s,6),M.wood,x,.75*s,z);
- for(let j=0;j<3;j++){
-  mesh(new THREE.ConeGeometry((1.45-j*.25)*s,2.1*s,7),M.dark,x,(2+j*1.0)*s,z);
- }
-}
-for(let i=0;i<65;i++){
- const a=Math.random()*Math.PI*2,r=72+Math.random()*48;
- tree(Math.cos(a)*r,Math.sin(a)*r,.75+Math.random()*.4);
-}
-
-/* Binalar: duvar, çatı, saçak, pencere, kapı, basamak ve tabela. */
-const colliders=[];
-function building(x,z,w,d,label,wall=M.plaster){
- const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
- box(w,5.8,d,wall,0,2.9,0,group);
- // Çift eğimli çatı: iki eğimli panel ve mahya.
- const roofMat=M.roof;
- const roof1=box(w+1,.22,d*.57,roofMat,0,6.0,-d*.22,group);
- roof1.rotation.x=-.48;
- const roof2=box(w+1,.22,d*.57,roofMat,0,6.0,d*.22,group);
- roof2.rotation.x=.48;
- box(w+1.2,.22,.25,roofMat,0,7.05,0,group);
- // Ön cephe kapısı ve giriş basamağı
- box(1.8,2.6,.16,M.wood,0,1.3,d/2+.09,group);
- box(2.8,.22,1.2,M.concrete,0,.11,d/2+.65,group);
- // Pencereler ön ve yan cephelerde
- const count=Math.max(2,Math.floor(w/4.8));
- for(let i=0;i<count;i++){
-  const px=-w/2+(i+1)*w/(count+1);
-  box(1.25,1.15,.13,M.glass,px,3.8,d/2+.09,group);
-  box(1.42,.09,.18,M.metal,px,3.8,d/2+.18,group);
-  box(.09,1.25,.18,M.metal,px,3.8,d/2+.18,group);
-  box(1.4,.1,.2,M.metal,px,4.42,d/2+.18,group);
- }
- for(const side of [-1,1]){
-  for(let j=0;j<2;j++)box(.13,1.15,1.25, M.glass,side*(w/2+.08),3.7,(j-.5)*d*.48,group);
- }
- // Saçak altı kolonlar
- for(const side of [-1,1])box(.25,3.4,.25,M.concrete,side*(w/2-.4),4.1,d/2+.55,group);
- // İsim tabelası
- const c=document.createElement("canvas");c.width=512;c.height=100;
- const ctx=c.getContext("2d");ctx.fillStyle="#26372c";ctx.fillRect(0,0,512,100);
- ctx.fillStyle="#f2ead4";ctx.font="bold  forty 40px Arial";ctx.textAlign="center";
- ctx.fillText(label,256,65);
- const tex=new THREE.CanvasTexture(c);
- const sign=mesh(new THREE.PlaneGeometry(Math.min(w-1,12),1.7),
-  new THREE.MeshBasicMaterial({map:tex}),0,5.45,d/2+.19,group);
- colliders.push({minX:x-w/2-0.7,maxX:x+w/2+0.7,minZ:z-d/2-0.7,maxZ:z+d/2+0.7});
- return group;
-}
-building(-22,-25,23,15,"KOMUTANLIK");
-building(22,-27,22,15,"PERSONEL KOĞUŞU");
-building(-23,14,20,14,"YEMEKHANE");
-building(22,14,19,14,"CEPHANELİK");
-building(0,-51,23,13,"GÖREV MERKEZİ");
-
-/* Türk bayrağı: kırmızı zemin, beyaz hilal ve beş köşeli yıldız. */
-const flagPole=mesh(new THREE.CylinderGeometry(.09,.12,12,8),M.metal,-5,6,-10);
-const fc=document.createElement("canvas");fc.width=900;fc.height=600;
-const f=fc.getContext("2d");
-f.fillStyle="#E30A17";f.fillRect(0,0,900,600);
-// Türk bayrağındaki hilal: beyaz daire üzerine kırmızı daire bindirilir.
-f.fillStyle="#fff";f.beginPath();f.arc(355,300,175,0,Math.PI*2);f.fill();
-f.fillStyle="#E30A17";f.beginPath();f.arc(410,260,140,0,Math.PI*2);f.fill();
-// Beş köşeli beyaz yıldız.
-f.fillStyle="#fff";f.beginPath();
-for(let i=0;i<10;i++){
- const a=-Math.PI/2+i*Math.PI/5,r=i%2?48:112;
- const px=590+Math.cos(a)*r,py=300+Math.sin(a)*r;
- if(i===0)f.moveTo(px,py);else f.lineTo(px,py);
-}
-f.closePath();f.fill();
-const flagTex=new THREE.CanvasTexture(fc);
-const flag=mesh(new THREE.PlaneGeometry(9,6),
- new THREE.MeshBasicMaterial({map:flagTex,side:THREE.DoubleSide}),
- -.4,8,-10);
-flag.rotation.y=-.12;
-
-/* Nöbet kuleleri ve çevre duvarları */
-function guardTower(x,z){
- box(4.5,6,4.5,M.wood,x,3,z);
- box(6,.35,6,M.roof,x,6.2,z);
- box(5.8,1,5.8,M.concrete,x,6.85,z);
- for(let i=-1;i<=1;i++)box(.12,1.1,5.7,M.metal,x+i*1.8,7.8,z);
-}
-guardTower(-48,-45);guardTower(48,-45);guardTower(-48,45);guardTower(48,45);
-box(110,3,1.2,M.concrete,0,1.5,-65);
-box(110,3,1.2,M.concrete,0,1.5,65);
-box(1.2,3,130,M.concrete,-55,1.5,0);
-box(1.2,3,130,M.concrete,55,1.5,0);
-// Giriş kapısı
-box(18,.7,2,M.roof,0,6,65);
-box(1,6,2,M.wood,-9,3,65);box(1,6,2,M.wood,9,3,65);
-
-/* Yüz detaylı stilize asker: kafa, kulak, burun, göz, kaş, ağız, kask, yelek ve bot. */
-function makeSoldier(x,z,commander=false){
- const g=new THREE.Group();
- const shirt=commander?mat(0x59664c):M.uniform;
- const head=mesh(new THREE.SphereGeometry(.34,16,12),M.skin,0,3.05,0,g);
- head.scale.set(.88,1.08,.88);
- // Kulaklar
- for(const s of [-1,1])mesh(new THREE.SphereGeometry(.085,8,8),M.skin,s*.32,3.04,0,g);
- // Yüz öne, -Z yönüne bakar
- mesh(new THREE.BoxGeometry(.075,.10,.045),M.skin,0,2.98,-.30,g); // burun
- for(const s of [-1,1]){
-  mesh(new THREE.SphereGeometry(.035,8,8),mat(0x28231f),s*.105,3.12,-.296,g);
-  mesh(new THREE.BoxGeometry(.10,.025,.035),mat(0x44342c),s*.105,3.19,-.29,g);
- }
- mesh(new THREE.BoxGeometry(.12,.025,.025),mat(0x71483b),0,2.84,-.30,g);
- // Boyun ve gövde
- mesh(new THREE.CylinderGeometry(.13,.14,.22,8),M.skin,0,2.68,0,g);
- mesh(new THREE.BoxGeometry(.86,1.15,.48),shirt,0,2.0,0,g);
- // Göğüs yeleği ve cepler
- mesh(new THREE.BoxGeometry(.91,.75,.52),M.vest,0,2.05,-.035,g);
- for(const s of [-1,1]){
-  mesh(new THREE.BoxGeometry(.27,.27,.08),mat(0x65704f),s*.23,2.15,-.31,g);
-  // Kollar
-  const arm=mesh(new THREE.CylinderGeometry(.16,.19,.85,8),shirt,s*.58,2.05,0,g);
-  arm.rotation.z=s*.12;
-  mesh(new THREE.BoxGeometry(.22,.18,.22),M.skin,s*.62,1.59,-.02,g);
-  // Bacak ve bot
-  mesh(new THREE.CylinderGeometry(.17,.19,.9,8),M.pants,s*.23,1.05,0,g);
-  mesh(new THREE.BoxGeometry(.32,.22,.52),M.boot,s*.23,.52,-.09,g);
- }
- mesh(new THREE.BoxGeometry(.9,.12,.5),M.dark,0,1.48,0,g);
- // Kask ve siperlik
- const helmet=mesh(new THREE.SphereGeometry(.39,14,9,0,Math.PI*2,0,Math.PI/2),
-  M.helmet,0,3.31,0,g);
- mesh(new THREE.BoxGeometry(.75,.07,.42),M.helmet,0,3.29,-.10,g);
- // Omuz işareti - sade renkli arma
- mesh(new THREE.BoxGeometry(.2,.18,.035),mat(0xc3c6ad),-.45,2.35,-.12,g);
- g.position.set(x,0,z);scene.add(g);
- return g;
-}
-const player=makeSoldier(0,15,false);
-const commander=makeSoldier(-19,-17,true);
-commander.rotation.y=Math.PI;
-const remote=makeSoldier(3,15,false);remote.visible=false;
-
-/* Üçüncü şahıs kamera ve hareket */
-let yaw=0,pitch=.12;
-const keys={};
-addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==="e")talk();});
-addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
-renderer.domElement.addEventListener("click",()=>{
- if(!matchMedia("(pointer:coarse)").matches)renderer.domElement.requestPointerLock?.();
-});
-addEventListener("mousemove",e=>{
- if(document.pointerLockElement===renderer.domElement){
-  yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;
-  pitch=THREE.MathUtils.clamp(pitch,-.25,.65);
- }
-});
-let joyX=0,joyY=0,joyOn=false;
-const mobile=document.getElementById("mobile"),stick=document.getElementById("stick");
-function joyMove(e){
- const r=mobile.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
- const len=Math.hypot(dx,dy),k=Math.min(1,43/(len||1));
- joyX=dx*k/43;joyY=dy*k/43;stick.style.left=(42+dx*k)+"px";stick.style.top=(42+dy*k)+"px";
-}
-mobile.addEventListener("pointerdown",e=>{joyOn=true;mobile.setPointerCapture(e.pointerId);joyMove(e);});
-mobile.addEventListener("pointermove",e=>{if(joyOn)joyMove(e);});
-function joyReset(){joyOn=false;joyX=joyY=0;stick.style.left="40px";stick.style.top="40px";}
-mobile.addEventListener("pointerup",joyReset);mobile.addEventListener("pointercancel",joyReset);
-let lookPoint=null;const look=document.getElementById("look");
-look.addEventListener("pointerdown",e=>{lookPoint={x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId);});
-look.addEventListener("pointermove",e=>{
- if(!lookPoint)return;
- yaw-=(e.clientX-lookPoint.x)*.006;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lookPoint.y)*.004,-.25,.65);
- lookPoint={x:e.clientX,y:e.clientY};
-});
-look.addEventListener("pointerup",()=>lookPoint=null);look.addEventListener("pointercancel",()=>lookPoint=null);
-
-/* Basit çarpışma: oyuncunun merkezi bina/duvar hacmine giremez. */
-function blocked(x,z){
- if(Math.abs(x)>53||Math.abs(z)>63)return true;
- for(const c of colliders){
-  if(x>c.minX&&x<c.maxX&&z>c.minZ&&z<c.maxZ)return true;
- }
- // Karargâh çevre duvarı
- if(Math.abs(x)>54&&Math.abs(x)<56&&Math.abs(z)<64)return true;
- if(Math.abs(z)>64&&Math.abs(z)<66&&Math.abs(x)<55)return true;
- return false;
-}
-function talk(){
- const d=player.position.distanceTo(commander.position),el=document.getElementById("message");
- el.textContent=d<6?"KOMUTAN: Hoş geldin asker. Önce karargâhı tanı. Görev merkezindeki panoyu kontrol et.":"Komutanla konuşmak için yaklaş.";
- el.style.display="block";setTimeout(()=>el.style.display="none",3200);
-}
-document.getElementById("talk").onclick=talk;
-
-/* PeerJS: oda koduyla konum senkronizasyonu. İnternet ve HTTPS gerekir. */
-let peer=null,conn=null;
-const net=document.getElementById("netState");
-function handleConn(c){
- conn=c;
- c.on("open",()=>net.textContent="Arkadaşın bağlandı.");
- c.on("data",d=>{
-  if(d&&Number.isFinite(d.x)&&Number.isFinite(d.z)){
-   remote.visible=true;remote.position.set(d.x,0,d.z);remote.rotation.y=d.yaw||0;
-  }
- });
- c.on("close",()=>{remote.visible=false;net.textContent="Bağlantı kapandı.";conn=null;});
- c.on("error",()=>net.textContent="Bağlantı hatası.");
-}
-document.getElementById("create").onclick=()=>{
- if(!window.Peer){net.textContent="PeerJS yüklenemedi.";return;}
- if(peer)peer.destroy();
- peer=new Peer();
- net.textContent="Oda açılıyor...";
- peer.on("open",id=>{document.getElementById("roomCode").textContent="Oda kodu: "+id;net.textContent="Arkadaşını bekliyor.";});
- peer.on("connection",c=>handleConn(c));
- peer.on("error",e=>net.textContent="Hata: "+e.type);
-};
-document.getElementById("join").onclick=()=>{
- const id=document.getElementById("roomInput").value.trim();
- if(!id){net.textContent="Oda kodunu gir.";return;}
- if(!window.Peer){net.textContent="PeerJS yüklenemedi.";return;}
- if(peer)peer.destroy();
- peer=new Peer();
- net.textContent="Bağlanılıyor...";
- peer.on("open",()=>handleConn(peer.connect(id)));
- peer.on("error",e=>net.textContent="Hata: "+e.type);
-};
-
-const clock=new THREE.Clock();let sendClock=0;
-function animate(){
- requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.04);
- const fwd=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joyY;
- const str=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joyX;
- const dx=(Math.sin(yaw)*fwd+Math.cos(yaw)*str)*7*dt;
- const dz=(Math.cos(yaw)*fwd-Math.sin(yaw)*str)*7*dt;
- if(!blocked(player.position.x+dx,player.position.z))player.position.x+=dx;
- if(!blocked(player.position.x,player.position.z+dz))player.position.z+=dz;
- if(Math.abs(fwd)+Math.abs(str)>.05)player.rotation.y=Math.atan2(dx,dz);
- // Kamera arkadan takip eder; bakış yönü joystick/fare ile ayarlanır.
- const target=new THREE.Vector3(player.position.x,player.position.y+2.4,player.position.z);
- const camOffset=new THREE.Vector3(Math.sin(yaw)*7,3.4+pitch*2,Math.cos(yaw)*7);
- camera.position.copy(target).add(camOffset);
- camera.lookAt(target.x+Math.sin(yaw)*2,target.y+pitch*4,target.z+Math.cos(yaw)*2);
- sendClock+=dt;
- if(sendClock>.08){
-  sendClock=0;
-  if(conn&&conn.open)conn.send({x:player.position.x,z:player.position.z,yaw:player.rotation.y});
- }
- renderer.render(scene,camera);
-}
-animate();
-addEventListener("resize",()=>{
- camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
-});
+const player=person();scene.add(player);player.position.set(0,0,40);
+const npcs=[];
+function npc(x,z,route,commander=false,label='Asker'){let m=person(commander);m.position.set(x,0,z);scene.add(m);npcs.push({mesh:m,route,index:0,speed:.8+Math.random()*.35,phase:Math.random()*5,label,commander});return m}
+npc(-7,47,[[-7,47],[-7,38],[-2,38],[-2,47]],false,'Nöbetçi');
+npc(7,47,[[7,47],[7,38],[2,38],[2,47]],false,'Nöbetçi');
+npc(-20,-4,[[-20,-4],[-13,-4],[-13,8],[-20,8]],false);
+npc(18,-4,[[18,-4],[29,-4],[29,8],[18,8]],false);
+npc(-5,-30,[[-5,-30],[6,-30],[6,-23],[-5,-23]],false);
+npc(-20,20,[[-20,20],[-12,20],[-12,28],[-20,28]],true,'Komutan');
+npc(29,30,[[29,30],[37,30],[37,39],[29,39]],false);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let yaw=0,camPitch=.22,moveX=0,moveY=0,lookTouch=null,joy=null,activeNpc=null,elapsed=0,mission=0,missionTime=60,completed=false,paused=false;
+const missions=[
+ {title:'GÖREV 01 · KARARGÂHA GİRİŞ',text:'Nöbetçi kulübesine git ve görev emrini al.',target:[0,42],who:'Nöbetçi'},
+ {title:'GÖREV 02 · KOMUTANIN EMRİ',text:'Komutanlık binasının önünde komutanla konuş.',target:[-20,23],who:'Komutan'},
+ {title:'GÖREV 03 · GÖREV MERKEZİ',text:'Görev merkezine git ve raporu teslim et.',target:[0,-34],who:'Görev merkezi'},
+ {title:'GÖREV 04 · SON KONTROL',text:'Ana kapıya dön ve nöbetçiye rapor ver.',target:[0,42],who:'Nöbetçi'}
+];
+const titleEl=document.getElementById('missionTitle'),objEl=document.getElementById('objective'),timerEl=document.getElementById('timer'),prompt=document.getElementById('prompt'),toast=document.getElementById('toast');
+function showToast(t){toast.textContent=t;toast.style.display='block';clearTimeout(showToast.t);showToast.t=setTimeout(()=>toast.style.display='none',2200)}
+function setMission(){let m=missions[mission%missions.length];titleEl.textContent=m.title;objEl.textContent=m.text;missionTime=60;completed=false}
+setMission();
+function interact(){if(paused)return;if(activeNpc){if(mission===0||mission===3){if(activeNpc.label==='Nöbetçi'){advanceMission()}}else if(mission===1&&activeNpc.commander){advanceMission()}else if(mission===2&&activeNpc.label==='Görev merkezi'){advanceMission()}}}
+function advanceMission(){if(completed)return;completed=true;showToast('GÖREV TAMAMLANDI');setTimeout(()=>{mission++;setMission();showToast(mission===4?'Bölüm tamamlandı. Devam görevi hazırlanıyor.':'Yeni görev emri alındı.');},650)}
+// Mobile controls
+const stick=document.getElementById('stick'),nub=document.getElementById('nub');
+stick.addEventListener('pointerdown',e=>{joy=e.pointerId;stick.setPointerCapture(joy);moveJoy(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===joy)moveJoy(e)});
+function moveJoy(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),k=Math.min(1,48/(l||1));moveX=dx*k/48;moveY=-dy*k/48;nub.style.transform=`translate(${dx*k}px,${dy*k}px)`}
+function resetJoy(){joy=null;moveX=moveY=0;nub.style.transform=''}
+stick.addEventListener('pointerup',resetJoy);stick.addEventListener('pointercancel',resetJoy);
+const look=document.getElementById('look');look.addEventListener('pointerdown',e=>{lookTouch={id:e.pointerId,x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(lookTouch&&lookTouch.id===e.pointerId){yaw-=(e.clientX-lookTouch.x)*.006;camPitch=Math.max(-.05,Math.min(.55,camPitch+(e.clientY-lookTouch.y)*.002));lookTouch.x=e.clientX;lookTouch.y=e.clientY}});look.addEventListener('pointerup',()=>lookTouch=null);look.addEventListener('pointercancel',()=>lookTouch=null);
+document.getElementById('act').onclick=interact;
+document.getElementById('menuBtn').onclick=()=>{let m=document.getElementById('menu');m.style.display=m.style.display==='block'?'none':'block';paused=m.style.display==='block'};
+document.getElementById('resume').onclick=()=>{document.getElementById('menu').style.display='none';paused=false};
+document.getElementById('restart').onclick=()=>{mission=0;setMission();player.position.set(0,0,40);document.getElementById('menu').style.display='none';paused=false;showToast('Görev yeniden başladı')};
+let sound=false;document.getElementById('sound').onclick=e=>{sound=!sound;e.target.textContent='Ses: '+(sound?'Açık':'Kapalı')};
+// Peer room support
+let peer=null,conn=null,remote=null,isHost=false;
+function netmsg(t){document.getElementById('netStatus').textContent=t}
+document.getElementById('host').onclick=()=>{if(!window.Peer){netmsg('Bağlantı kütüphanesi yüklenemedi.');return}if(peer)peer.destroy();let code=Math.random().toString(36).slice(2,7).toUpperCase();document.getElementById('room').value=code;peer=new Peer('osh-'+code);isHost=true;peer.on('open',()=>netmsg('Oda hazır: '+code));peer.on('connection',c=>{conn=c;setupConn(c)});peer.on('error',e=>netmsg('Bağlantı hatası: '+e.type))};
+document.getElementById('join').onclick=()=>{let code=document.getElementById('room').value.trim().toUpperCase();if(!code)return netmsg('Oda kodunu gir.');if(peer)peer.destroy();peer=new Peer();peer.on('open',()=>{conn=peer.connect('osh-'+code);conn.on('open',()=>{setupConn(conn);netmsg('Odaya bağlandın.')})});peer.on('error',e=>netmsg('Bağlanamadı: '+e.type))};
+function setupConn(c){c.on('data',d=>{if(d.type==='p'){if(!remote){remote=person();scene.add(remote)}remote.position.set(d.x,0,d.z);remote.rotation.y=d.r}});netmsg('İki oyuncu bağlı.')}
+// Collision: tall perimeter and building footprints, with door-side approach paths
+function blocked(x,z){if(x<-46||x>46||z<-50||z>50)return true;let zones=[[-25,-19,9,6], [22,-20,8,6],[-25,17,9.5,7],[24,18,7.5,6],[0,-39,8.5,4]];for(let [a,b,w,d] of zones){if(Math.abs(x-a)<w&&Math.abs(z-b)<d)return true}return false}
+function updatePlayer(dt){let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)+moveY;let s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveX;let l=Math.hypot(f,s);if(l>1){f/=l;s/=l}let speed=5.0;let dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt,dz=(-Math.cos(yaw)*f+Math.sin(yaw)*s)*speed*dt;let nx=player.position.x+dx,nz=player.position.z+dz;if(!blocked(nx,player.position.z))player.position.x=nx;if(!blocked(player.position.x,nz))player.position.z=nz;if(l>.08){player.rotation.y=Math.atan2(dx,dz);let t=elapsed*10;player.userData.legs[0].rotation.x=Math.sin(t)*.55;player.userData.legs[1].rotation.x=-Math.sin(t)*.55;player.userData.arms[0].rotation.x=-Math.sin(t)*.35;player.userData.arms[1].rotation.x=Math.sin(t)*.35}else{player.userData.legs.forEach(a=>a.rotation.x=0);player.userData.arms.forEach(a=>a.rotation.x=0)}}
+function updateNPC(dt){for(let n of npcs){let p=n.route[n.index],dx=p[0]-n.mesh.position.x,dz=p[1]-n.mesh.position.z,d=Math.hypot(dx,dz);if(d<.35)n.index=(n.index+1)%n.route.length;else{let vx=dx/d*n.speed*dt,vz=dz/d*n.speed*dt;n.mesh.position.x+=vx;n.mesh.position.z+=vz;n.mesh.rotation.y=Math.atan2(vx,vz);n.phase+=dt*8;n.mesh.userData.legs[0].rotation.x=Math.sin(n.phase)*.45;n.mesh.userData.legs[1].rotation.x=-Math.sin(n.phase)*.45}}}
+function updateInteraction(){activeNpc=null;let best=3.2;for(let n of npcs){let d=player.position.distanceTo(n.mesh.position);if(d<best){best=d;activeNpc=n}}let m=missions[mission%missions.length],targetDist=Math.hypot(player.position.x-m.target[0],player.position.z-m.target[1]);if(mission===2&&targetDist<5){activeNpc={label:'Görev merkezi'}}prompt.style.display=(activeNpc&&((mission===0||mission===3)&&activeNpc.label==='Nöbetçi'||mission===1&&activeNpc.commander||mission===2&&activeNpc.label==='Görev merkezi'))?'block':'none'}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(!paused){elapsed+=dt;updatePlayer(dt);updateNPC(dt);updateInteraction();if(!completed){missionTime-=dt;if(missionTime<=0){missionTime=60;showToast('Süre doldu · Görev yeniden başladı')}}}let cp=player.position;let dist=8.2;let desired=new THREE.Vector3(cp.x+Math.sin(yaw)*dist,cp.y+3.6+camPitch*5,cp.z+Math.cos(yaw)*dist);camera.position.lerp(desired,.12);camera.lookAt(cp.x,cp.y+1.4,cp.z);if(conn&&conn.open)conn.send({type:'p',x:player.position.x,z:player.position.z,r:player.rotation.y});timerEl.textContent='SÜRE 00:'+String(Math.max(0,Math.ceil(missionTime))).padStart(2,'0');renderer.render(scene,camera)}
+const clock=new THREE.Clock();camera.position.set(0,5,50);animate();
+addEventListener('keydown',e=>{if(e.key==='Escape'){document.getElementById('menuBtn').click()}});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
 </script>
-</body>
-</html>
+</body></html>
