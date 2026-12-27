@@ -1,200 +1,345 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Mehmetcik 3D Co-op</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; user-select: none; }
-        body { background: #1a2015; overflow: hidden; font-family: sans-serif; }
-        #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; }
-        #menu { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 15px; background: rgba(16, 21, 11, 0.95); z-index: 10; color: #fff; padding: 20px; text-align: center; }
-        h1 { color: #e8c547; letter-spacing: 3px; font-size: 28px; }
-        button, input { font-size: 18px; padding: 12px 24px; border-radius: 8px; border: none; }
-        button { background: #8b1a1a; color: #fff; font-weight: bold; cursor: pointer; }
-        input { width: 180px; text-align: center; background: #2a3322; color: #fff; border: 1px solid #4a5c3e; }
-        #hud { position: fixed; top: 20px; left: 20px; color: #fff; font-size: 16px; pointer-events: none; z-index: 5; text-shadow: 1px 1px 2px #000; }
-        #joystick { position: fixed; left: 30px; bottom: 30px; width: 140px; height: 140px; border-radius: 50%; background: rgba(255, 255, 255, 0.1); z-index: 5; }
-        #stick { position: absolute; left: 45px; top: 45px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255, 255, 255, 0.6); }
-        #fire-btn { position: fixed; right: 30px; bottom: 30px; width: 100px; height: 100px; border-radius: 50%; background: rgba(139, 26, 26, 0.8); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; z-index: 5; }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>OPERASYON: SINIR HATTI — Karargâh Prototipi</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#84958a;font-family:system-ui,Arial}
+canvas{display:block}
+#brand,#network,#mission,#help,#message{position:fixed;z-index:5;background:#17231ee8;border:1px solid #a4ad99;border-radius:10px;color:#fff;padding:10px;box-shadow:0 3px 14px #0005}
+#brand{top:10px;left:10px;font-weight:800;letter-spacing:.5px}
+#network{top:58px;right:10px;width:190px;font-size:12px}
+#network input{width:100%;margin:5px 0;padding:8px;border:1px solid #687666;border-radius:6px;background:#26352b;color:white}
+button{border:0;border-radius:6px;padding:8px 10px;margin:3px;background:#d6bd7c;color:#1c241b;font-weight:700}
+#netState{margin:5px 0;color:#d7e7c8}
+#mission{top:60px;left:10px;max-width:210px;font-size:13px}
+#help{left:10px;bottom:10px;font-size:12px;line-height:1.5}
+#message{display:none;left:50%;top:28%;transform:translateX(-50%);max-width:85%;text-align:center}
+#mobile{display:none;position:fixed;left:20px;bottom:22px;width:132px;height:132px;z-index:6;touch-action:none}
+#base{width:132px;height:132px;border:2px solid #ffffff80;border-radius:50%;background:#ffffff30}
+#stick{position:absolute;left:40px;top:40px;width:48px;height:48px;border-radius:50%;background:#e2d0a0}
+#look{display:none;position:fixed;right:0;bottom:0;width:56%;height:55%;z-index:4;touch-action:none}
+#talk{display:none;position:fixed;right:20px;bottom:25px;z-index:7;width:70px;height:70px;border-radius:50%}
+@media(pointer:coarse){#mobile,#look,#talk{display:block}#help{bottom:165px}}
+</style>
 </head>
 <body>
-    <div id="menu">
-        <h1>MEHMETCIK 3D CO-OP</h1>
-        <div>Mobil FPS - Wi-Fi Bağlantısı</div>
-        <button id="host-btn">Oyun Kur</button>
-        <div style="display:flex; gap:10px; flex-direction:column; align-items:center;">
-            <input id="code-input" placeholder="Kod Girin" maxlength="4" inputmode="numeric">
-            <button id="join-btn">Katıl</button>
-        </div>
-        <div id="status-msg"></div>
-    </div>
+<div id="brand">🇹🇷 OPERASYON: SINIR HATTI</div>
+<div id="mission"><b>GÖREV — KARAKOLU TANI</b><br>Komutanın yanına git ve E / KONUŞ düğmesine bas.</div>
+<div id="network">
+ <b>İKİ OYUNCULU ODA</b><div id="netState">Bağlantı bekleniyor</div>
+ <button id="create">Oda oluştur</button><div id="roomCode"></div>
+ <input id="roomInput" placeholder="Arkadaşının oda kodu">
+ <button id="join">Odaya katıl</button>
+</div>
+<div id="help">WASD: hareket · Fare: bakış · E: konuş<br>Telefon: sol joystick + sağ alanda kaydırma</div>
+<div id="mobile"><div id="base"></div><div id="stick"></div></div>
+<div id="look"></div><button id="talk">KONUŞ</button>
+<div id="message"></div>
 
-    <div id="canvas-container"></div>
-    <div id="hud">Bağlantı bekleniyor...</div>
-    <div id="joystick"><div id="stick"></div></div>
-    <div id="fire-btn">ATEŞ</div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
-    <script>
-        // Three.js Başlatma
-        const container = document.getElementById('canvas-container');
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x11160c);
-        scene.fog = new THREE.FogExp2(0x11160c, 0.035);
+/* Temel sahne: düşük/orta seviye telefonlar için gölge ve geometri bütçesi sınırlı. */
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9baea6);
+scene.fog=new THREE.Fog(0x9baea6,105,260);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,400);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"low-power"});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.shadowMap.enabled=false;
+document.body.appendChild(renderer.domElement);
 
-        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-        camera.position.set(0, 1.7, 5);
+scene.add(new THREE.HemisphereLight(0xe8f0e8,0x59634d,2.0));
+const sun=new THREE.DirectionalLight(0xffe7c3,2.0);
+sun.position.set(-45,90,35);scene.add(sun);
+const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const M={
+ grass:mat(0x65784f),road:mat(0x77796f),concrete:mat(0xaaa995),
+ plaster:mat(0xb8b29d),roof:mat(0x424c43),dark:mat(0x27342d),
+ glass:mat(0x304b55,.35),metal:mat(0x515a54,.55),wood:mat(0x69543d),
+ uniform:mat(0x59694c),pants:mat(0x424e3b),skin:mat(0xc58f6c),
+ boot:mat(0x252923),helmet:mat(0x354331),vest:mat(0x4a5940),
+};
+function mesh(geo,material,x,y,z,parent=scene){
+ const o=new THREE.Mesh(geo,material);o.position.set(x,y,z);parent.add(o);return o;
+}
+function box(w,h,d,material,x,y,z,parent=scene){
+ return mesh(new THREE.BoxGeometry(w,h,d),material,x,y,z,parent);
+}
 
-        const renderer = new THREE.WebGLRenderer({ antialias: false });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        container.appendChild(renderer.domElement);
+/* Arazi ve yollar */
+box(260,1,260,M.grass,0,-.6,0);
+box(12,.08,150,M.road,0,-.06,0);
+box(100,.08,10,M.road,0,-.05,19);
+box(100,.08,9,M.road,0,-.05,-30);
+for(let i=0;i<18;i++){
+ const a=i/18*Math.PI*2,r=125+(i%3)*8,h=30+(i%5)*7;
+ const mountain=mesh(new THREE.ConeGeometry(23,h,5),mat(i%2?0x75877c:0x65796e),
+ Math.cos(a)*r,h/2-1,Math.sin(a)*r);
+ mountain.rotation.y=i*.23;
+}
 
-        // Ortam Işıkları
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
-        scene.add(ambientLight);
-        const directionalLight = new THREE.DirectionalLight(0xffeedd, 0.8);
-        directionalLight.position.set(10, 20, 10);
-        scene.add(directionalLight);
+/* Çam ağaçları */
+function tree(x,z,s=1){
+ mesh(new THREE.CylinderGeometry(.16*s,.25*s,1.5*s,6),M.wood,x,.75*s,z);
+ for(let j=0;j<3;j++){
+  mesh(new THREE.ConeGeometry((1.45-j*.25)*s,2.1*s,7),M.dark,x,(2+j*1.0)*s,z);
+ }
+}
+for(let i=0;i<65;i++){
+ const a=Math.random()*Math.PI*2,r=72+Math.random()*48;
+ tree(Math.cos(a)*r,Math.sin(a)*r,.75+Math.random()*.4);
+}
 
-        // Zemin
-        const floorGeo = new THREE.PlaneGeometry(100, 100);
-        const floorMat = new THREE.MeshStandardMaterial({ color: 0x24301a, roughness: 0.8 });
-        const floor = new THREE.Mesh(floorGeo, floorMat);
-        floor.rotation.x = -Math.PI / 2;
-        scene.add(floor);
+/* Binalar: duvar, çatı, saçak, pencere, kapı, basamak ve tabela. */
+const colliders=[];
+function building(x,z,w,d,label,wall=M.plaster){
+ const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
+ box(w,5.8,d,wall,0,2.9,0,group);
+ // Çift eğimli çatı: iki eğimli panel ve mahya.
+ const roofMat=M.roof;
+ const roof1=box(w+1,.22,d*.57,roofMat,0,6.0,-d*.22,group);
+ roof1.rotation.x=-.48;
+ const roof2=box(w+1,.22,d*.57,roofMat,0,6.0,d*.22,group);
+ roof2.rotation.x=.48;
+ box(w+1.2,.22,.25,roofMat,0,7.05,0,group);
+ // Ön cephe kapısı ve giriş basamağı
+ box(1.8,2.6,.16,M.wood,0,1.3,d/2+.09,group);
+ box(2.8,.22,1.2,M.concrete,0,.11,d/2+.65,group);
+ // Pencereler ön ve yan cephelerde
+ const count=Math.max(2,Math.floor(w/4.8));
+ for(let i=0;i<count;i++){
+  const px=-w/2+(i+1)*w/(count+1);
+  box(1.25,1.15,.13,M.glass,px,3.8,d/2+.09,group);
+  box(1.42,.09,.18,M.metal,px,3.8,d/2+.18,group);
+  box(.09,1.25,.18,M.metal,px,3.8,d/2+.18,group);
+  box(1.4,.1,.2,M.metal,px,4.42,d/2+.18,group);
+ }
+ for(const side of [-1,1]){
+  for(let j=0;j<2;j++)box(.13,1.15,1.25, M.glass,side*(w/2+.08),3.7,(j-.5)*d*.48,group);
+ }
+ // Saçak altı kolonlar
+ for(const side of [-1,1])box(.25,3.4,.25,M.concrete,side*(w/2-.4),4.1,d/2+.55,group);
+ // İsim tabelası
+ const c=document.createElement("canvas");c.width=512;c.height=100;
+ const ctx=c.getContext("2d");ctx.fillStyle="#26372c";ctx.fillRect(0,0,512,100);
+ ctx.fillStyle="#f2ead4";ctx.font="bold  forty 40px Arial";ctx.textAlign="center";
+ ctx.fillText(label,256,65);
+ const tex=new THREE.CanvasTexture(c);
+ const sign=mesh(new THREE.PlaneGeometry(Math.min(w-1,12),1.7),
+  new THREE.MeshBasicMaterial({map:tex}),0,5.45,d/2+.19,group);
+ colliders.push({minX:x-w/2-0.7,maxX:x+w/2+0.7,minZ:z-d/2-0.7,maxZ:z+d/2+0.7});
+ return group;
+}
+building(-22,-25,23,15,"KOMUTANLIK");
+building(22,-27,22,15,"PERSONEL KOĞUŞU");
+building(-23,14,20,14,"YEMEKHANE");
+building(22,14,19,14,"CEPHANELİK");
+building(0,-51,23,13,"GÖREV MERKEZİ");
 
-        // Basit Engeller (Harita)
-        const boxGeo = new THREE.BoxGeometry(2, 2, 2);
-        const boxMat = new THREE.MeshStandardMaterial({ color: 0x415233, roughness: 0.6 });
-        for (let i = 0; i < 15; i++) {
-            const box = new THREE.Mesh(boxGeo, boxMat);
-            box.position.set((Math.random() - 0.5) * 60, 1, (Math.random() - 0.5) * 60);
-            scene.add(box);
-        }
+/* Türk bayrağı: kırmızı zemin, beyaz hilal ve beş köşeli yıldız. */
+const flagPole=mesh(new THREE.CylinderGeometry(.09,.12,12,8),M.metal,-5,6,-10);
+const fc=document.createElement("canvas");fc.width=900;fc.height=600;
+const f=fc.getContext("2d");
+f.fillStyle="#E30A17";f.fillRect(0,0,900,600);
+// Türk bayrağındaki hilal: beyaz daire üzerine kırmızı daire bindirilir.
+f.fillStyle="#fff";f.beginPath();f.arc(355,300,175,0,Math.PI*2);f.fill();
+f.fillStyle="#E30A17";f.beginPath();f.arc(410,260,140,0,Math.PI*2);f.fill();
+// Beş köşeli beyaz yıldız.
+f.fillStyle="#fff";f.beginPath();
+for(let i=0;i<10;i++){
+ const a=-Math.PI/2+i*Math.PI/5,r=i%2?48:112;
+ const px=590+Math.cos(a)*r,py=300+Math.sin(a)*r;
+ if(i===0)f.moveTo(px,py);else f.lineTo(px,py);
+}
+f.closePath();f.fill();
+const flagTex=new THREE.CanvasTexture(fc);
+const flag=mesh(new THREE.PlaneGeometry(9,6),
+ new THREE.MeshBasicMaterial({map:flagTex,side:THREE.DoubleSide}),
+ -.4,8,-10);
+flag.rotation.y=-.12;
 
-        // PeerJS Bağlantı Mantığı
-        let peer, conn, isHost = false;
-        const statusMsg = document.getElementById('status-msg');
-        const hud = document.getElementById('hud');
+/* Nöbet kuleleri ve çevre duvarları */
+function guardTower(x,z){
+ box(4.5,6,4.5,M.wood,x,3,z);
+ box(6,.35,6,M.roof,x,6.2,z);
+ box(5.8,1,5.8,M.concrete,x,6.85,z);
+ for(let i=-1;i<=1;i++)box(.12,1.1,5.7,M.metal,x+i*1.8,7.8,z);
+}
+guardTower(-48,-45);guardTower(48,-45);guardTower(-48,45);guardTower(48,45);
+box(110,3,1.2,M.concrete,0,1.5,-65);
+box(110,3,1.2,M.concrete,0,1.5,65);
+box(1.2,3,130,M.concrete,-55,1.5,0);
+box(1.2,3,130,M.concrete,55,1.5,0);
+// Giriş kapısı
+box(18,.7,2,M.roof,0,6,65);
+box(1,6,2,M.wood,-9,3,65);box(1,6,2,M.wood,9,3,65);
 
-        function setupGame() {
-            document.getElementById('menu').style.display = 'none';
-            animate();
-        }
+/* Yüz detaylı stilize asker: kafa, kulak, burun, göz, kaş, ağız, kask, yelek ve bot. */
+function makeSoldier(x,z,commander=false){
+ const g=new THREE.Group();
+ const shirt=commander?mat(0x59664c):M.uniform;
+ const head=mesh(new THREE.SphereGeometry(.34,16,12),M.skin,0,3.05,0,g);
+ head.scale.set(.88,1.08,.88);
+ // Kulaklar
+ for(const s of [-1,1])mesh(new THREE.SphereGeometry(.085,8,8),M.skin,s*.32,3.04,0,g);
+ // Yüz öne, -Z yönüne bakar
+ mesh(new THREE.BoxGeometry(.075,.10,.045),M.skin,0,2.98,-.30,g); // burun
+ for(const s of [-1,1]){
+  mesh(new THREE.SphereGeometry(.035,8,8),mat(0x28231f),s*.105,3.12,-.296,g);
+  mesh(new THREE.BoxGeometry(.10,.025,.035),mat(0x44342c),s*.105,3.19,-.29,g);
+ }
+ mesh(new THREE.BoxGeometry(.12,.025,.025),mat(0x71483b),0,2.84,-.30,g);
+ // Boyun ve gövde
+ mesh(new THREE.CylinderGeometry(.13,.14,.22,8),M.skin,0,2.68,0,g);
+ mesh(new THREE.BoxGeometry(.86,1.15,.48),shirt,0,2.0,0,g);
+ // Göğüs yeleği ve cepler
+ mesh(new THREE.BoxGeometry(.91,.75,.52),M.vest,0,2.05,-.035,g);
+ for(const s of [-1,1]){
+  mesh(new THREE.BoxGeometry(.27,.27,.08),mat(0x65704f),s*.23,2.15,-.31,g);
+  // Kollar
+  const arm=mesh(new THREE.CylinderGeometry(.16,.19,.85,8),shirt,s*.58,2.05,0,g);
+  arm.rotation.z=s*.12;
+  mesh(new THREE.BoxGeometry(.22,.18,.22),M.skin,s*.62,1.59,-.02,g);
+  // Bacak ve bot
+  mesh(new THREE.CylinderGeometry(.17,.19,.9,8),M.pants,s*.23,1.05,0,g);
+  mesh(new THREE.BoxGeometry(.32,.22,.52),M.boot,s*.23,.52,-.09,g);
+ }
+ mesh(new THREE.BoxGeometry(.9,.12,.5),M.dark,0,1.48,0,g);
+ // Kask ve siperlik
+ const helmet=mesh(new THREE.SphereGeometry(.39,14,9,0,Math.PI*2,0,Math.PI/2),
+  M.helmet,0,3.31,0,g);
+ mesh(new THREE.BoxGeometry(.75,.07,.42),M.helmet,0,3.29,-.10,g);
+ // Omuz işareti - sade renkli arma
+ mesh(new THREE.BoxGeometry(.2,.18,.035),mat(0xc3c6ad),-.45,2.35,-.12,g);
+ g.position.set(x,0,z);scene.add(g);
+ return g;
+}
+const player=makeSoldier(0,15,false);
+const commander=makeSoldier(-19,-17,true);
+commander.rotation.y=Math.PI;
+const remote=makeSoldier(3,15,false);remote.visible=false;
 
-        document.getElementById('host-btn').onclick = () => {
-            const code = Math.floor(1000 + Math.random() * 9000).toString();
-            peer = new Peer('mmtc-3d-' + code);
-            isHost = true;
-            statusMsg.textContent = 'Oda Kodu: ' + code + ' (Arkadaşının girmesini bekle)';
-            peer.on('connection', (c) => {
-                conn = c;
-                initConnectionEvents();
-                setupGame();
-            });
-        };
+/* Üçüncü şahıs kamera ve hareket */
+let yaw=0,pitch=.12;
+const keys={};
+addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==="e")talk();});
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+renderer.domElement.addEventListener("click",()=>{
+ if(!matchMedia("(pointer:coarse)").matches)renderer.domElement.requestPointerLock?.();
+});
+addEventListener("mousemove",e=>{
+ if(document.pointerLockElement===renderer.domElement){
+  yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;
+  pitch=THREE.MathUtils.clamp(pitch,-.25,.65);
+ }
+});
+let joyX=0,joyY=0,joyOn=false;
+const mobile=document.getElementById("mobile"),stick=document.getElementById("stick");
+function joyMove(e){
+ const r=mobile.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+ const len=Math.hypot(dx,dy),k=Math.min(1,43/(len||1));
+ joyX=dx*k/43;joyY=dy*k/43;stick.style.left=(42+dx*k)+"px";stick.style.top=(42+dy*k)+"px";
+}
+mobile.addEventListener("pointerdown",e=>{joyOn=true;mobile.setPointerCapture(e.pointerId);joyMove(e);});
+mobile.addEventListener("pointermove",e=>{if(joyOn)joyMove(e);});
+function joyReset(){joyOn=false;joyX=joyY=0;stick.style.left="40px";stick.style.top="40px";}
+mobile.addEventListener("pointerup",joyReset);mobile.addEventListener("pointercancel",joyReset);
+let lookPoint=null;const look=document.getElementById("look");
+look.addEventListener("pointerdown",e=>{lookPoint={x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId);});
+look.addEventListener("pointermove",e=>{
+ if(!lookPoint)return;
+ yaw-=(e.clientX-lookPoint.x)*.006;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lookPoint.y)*.004,-.25,.65);
+ lookPoint={x:e.clientX,y:e.clientY};
+});
+look.addEventListener("pointerup",()=>lookPoint=null);look.addEventListener("pointercancel",()=>lookPoint=null);
 
-        document.getElementById('join-btn').onclick = () => {
-            const code = document.getElementById('code-input').value;
-            if (!code) return;
-            peer = new Peer();
-            peer.on('open', () => {
-                conn = peer.connect('mmtc-3d-' + code);
-                initConnectionEvents();
-            });
-        };
+/* Basit çarpışma: oyuncunun merkezi bina/duvar hacmine giremez. */
+function blocked(x,z){
+ if(Math.abs(x)>53||Math.abs(z)>63)return true;
+ for(const c of colliders){
+  if(x>c.minX&&x<c.maxX&&z>c.minZ&&z<c.maxZ)return true;
+ }
+ // Karargâh çevre duvarı
+ if(Math.abs(x)>54&&Math.abs(x)<56&&Math.abs(z)<64)return true;
+ if(Math.abs(z)>64&&Math.abs(z)<66&&Math.abs(x)<55)return true;
+ return false;
+}
+function talk(){
+ const d=player.position.distanceTo(commander.position),el=document.getElementById("message");
+ el.textContent=d<6?"KOMUTAN: Hoş geldin asker. Önce karargâhı tanı. Görev merkezindeki panoyu kontrol et.":"Komutanla konuşmak için yaklaş.";
+ el.style.display="block";setTimeout(()=>el.style.display="none",3200);
+}
+document.getElementById("talk").onclick=talk;
 
-        function initConnectionEvents() {
-            conn.on('open', () => {
-                statusMsg.textContent = 'Bağlandı!';
-                setupGame();
-            });
-            conn.on('data', (data) => {
-                if (data.type === 'move') {
-                    camera.position.x = data.x;
-                    camera.position.z = data.z;
-                }
-            });
-        }
+/* PeerJS: oda koduyla konum senkronizasyonu. İnternet ve HTTPS gerekir. */
+let peer=null,conn=null;
+const net=document.getElementById("netState");
+function handleConn(c){
+ conn=c;
+ c.on("open",()=>net.textContent="Arkadaşın bağlandı.");
+ c.on("data",d=>{
+  if(d&&Number.isFinite(d.x)&&Number.isFinite(d.z)){
+   remote.visible=true;remote.position.set(d.x,0,d.z);remote.rotation.y=d.yaw||0;
+  }
+ });
+ c.on("close",()=>{remote.visible=false;net.textContent="Bağlantı kapandı.";conn=null;});
+ c.on("error",()=>net.textContent="Bağlantı hatası.");
+}
+document.getElementById("create").onclick=()=>{
+ if(!window.Peer){net.textContent="PeerJS yüklenemedi.";return;}
+ if(peer)peer.destroy();
+ peer=new Peer();
+ net.textContent="Oda açılıyor...";
+ peer.on("open",id=>{document.getElementById("roomCode").textContent="Oda kodu: "+id;net.textContent="Arkadaşını bekliyor.";});
+ peer.on("connection",c=>handleConn(c));
+ peer.on("error",e=>net.textContent="Hata: "+e.type);
+};
+document.getElementById("join").onclick=()=>{
+ const id=document.getElementById("roomInput").value.trim();
+ if(!id){net.textContent="Oda kodunu gir.";return;}
+ if(!window.Peer){net.textContent="PeerJS yüklenemedi.";return;}
+ if(peer)peer.destroy();
+ peer=new Peer();
+ net.textContent="Bağlanılıyor...";
+ peer.on("open",()=>handleConn(peer.connect(id)));
+ peer.on("error",e=>net.textContent="Hata: "+e.type);
+};
 
-        // Hareket ve Kamera Kontrolleri
-        let moveX = 0, moveZ = 0;
-        const joy = document.getElementById('joystick');
-        const stick = document.getElementById('stick');
-
-        joy.addEventListener('touchmove', (e) => {
-            const t = e.touches[0];
-            const rect = joy.getBoundingClientRect();
-            let x = t.clientX - rect.left - 70;
-            let y = t.clientY - rect.top - 70;
-            const dist = Math.hypot(x, y);
-            const max = 45;
-            if (dist > max) { x = (x / dist) * max; y = (y / dist) * max; }
-            stick.style.left = (45 + x) + 'px';
-            stick.style.top = (45 + y) + 'px';
-            moveX = -(x / max) * 0.1;
-            moveZ = -(y / max) * 0.1;
-        });
-
-        joy.addEventListener('touchend', () => {
-            stick.style.left = '45px';
-            stick.style.top = '45px';
-            moveX = 0; moveZ = 0;
-        });
-
-        // Dokunmatik Kamera Bakış (Sağ Taraf)
-        let isLooking = false;
-        let lastX = 0;
-        window.addEventListener('touchstart', (e) => {
-            if (e.touches[0].clientX > window.innerWidth / 2) {
-                isLooking = true;
-                lastX = e.touches[0].clientX;
-            }
-        });
-        window.addEventListener('touchmove', (e) => {
-            if (isLooking) {
-                const deltaX = e.touches[0].clientX - lastX;
-                camera.rotation.y -= deltaX * 0.005;
-                lastX = e.touches[0].clientX;
-            }
-        });
-        window.addEventListener('touchend', () => isLooking = false);
-
-        // Ateş Etme
-        document.getElementById('fire-btn').addEventListener('touchstart', () => {
-            hud.textContent = 'ATEŞ EDİLDİ!';
-            setTimeout(() => { hud.textContent = ''; }, 500);
-        });
-
-        // Resize
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        });
-
-        // Oyun Döngüsü
-        function animate() {
-            requestAnimationFrame(animate);
-
-            // Hareket Hesaplama
-            const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), camera.rotation.y);
-            const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), camera.rotation.y);
-            
-            camera.position.addScaledVector(forward, -moveZ);
-            camera.position.addScaledVector(right, moveX);
-
-            // Ağ Verisi Gönderimi
-            if (conn && conn.open) {
-                conn.send({ type: 'move', x: camera.position.x, z: camera.position.z });
-            }
-
-            renderer.render(scene, camera);
-        }
-    </script>
+const clock=new THREE.Clock();let sendClock=0;
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+ const fwd=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joyY;
+ const str=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joyX;
+ const dx=(Math.sin(yaw)*fwd+Math.cos(yaw)*str)*7*dt;
+ const dz=(Math.cos(yaw)*fwd-Math.sin(yaw)*str)*7*dt;
+ if(!blocked(player.position.x+dx,player.position.z))player.position.x+=dx;
+ if(!blocked(player.position.x,player.position.z+dz))player.position.z+=dz;
+ if(Math.abs(fwd)+Math.abs(str)>.05)player.rotation.y=Math.atan2(dx,dz);
+ // Kamera arkadan takip eder; bakış yönü joystick/fare ile ayarlanır.
+ const target=new THREE.Vector3(player.position.x,player.position.y+2.4,player.position.z);
+ const camOffset=new THREE.Vector3(Math.sin(yaw)*7,3.4+pitch*2,Math.cos(yaw)*7);
+ camera.position.copy(target).add(camOffset);
+ camera.lookAt(target.x+Math.sin(yaw)*2,target.y+pitch*4,target.z+Math.cos(yaw)*2);
+ sendClock+=dt;
+ if(sendClock>.08){
+  sendClock=0;
+  if(conn&&conn.open)conn.send({x:player.position.x,z:player.position.z,yaw:player.rotation.y});
+ }
+ renderer.render(scene,camera);
+}
+animate();
+addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+});
+</script>
 </body>
 </html>
