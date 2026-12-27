@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mehmetçik Co-op</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;touch-action:none;user-select:none}
+body{background:#1b2412;color:#fff;font-family:sans-serif;overflow:hidden}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#1b2412;z-index:10}
+#menu h1{color:#e8c547}
+button,input{font-size:20px;padding:12px 20px;border-radius:10px;border:0}
+button{background:#c8102e;color:#fff}
+input{width:160px;text-align:center}
+#c{display:block;width:100vw;height:100vh}
+#fire{position:fixed;right:30px;bottom:40px;width:100px;height:100px;border-radius:50%;background:#c8102e;opacity:.8;display:flex;align-items:center;justify-content:center;font-weight:bold}
+#joy{position:fixed;left:30px;bottom:40px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.2)}
+#stick{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.6)}
+#hud{position:fixed;top:8px;left:0;right:0;text-align:center;font-size:18px;text-shadow:1px 1px 2px #000}
+</style>
+</head>
+<body>
+<div id="menu">
+<h1>MEHMETÇİK CO-OP</h1>
+<button id="host">Oyun Kur</button>
+<input id="code" placeholder="Kod" maxlength="4" inputmode="numeric">
+<button id="join">Katıl</button>
+<div id="msg"></div>
+</div>
+<canvas id="c"></canvas>
+<div id="hud"></div>
+<div id="joy"><div id="stick"></div></div>
+<div id="fire">ATEŞ</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+function rs(){cv.width=innerWidth;cv.height=innerHeight}rs();addEventListener('resize',rs);
+const W=1600,H=1000;
+const zones=[
+{name:'POLİGON - Hedefleri vur!',bg:'#4a5d2a',n:6,hp:1},
+{name:'KARLI DAĞ - Düşmanı etkisiz hale getir!',bg:'#dfe8ee',n:10,hp:2},
+{name:'MAĞARA - Son görev!',bg:'#2b2622',n:14,hp:3}
+];
+let zone=0,isHost=false,conn=null,peer=null;
+let me={x:300,y:500,dx:1,dy:0,hp:5},other={x:350,y:520,dx:1,dy:0,hp:5};
+let enemies=[],bullets=[],over=false;
+let joy={x:0,y:0};
+function spawn(){
+ enemies=[];const z=zones[zone];
+ for(let i=0;i<z.n;i++)enemies.push({x:700+Math.random()*800,y:60+Math.random()*880,hp:z.hp,t:Math.random()*100});
+}
+function setup(){
+ document.getElementById('menu').style.display='none';
+ if(isHost)spawn();
+ loop();
+}
+function send(d){if(conn&&conn.open)conn.send(d)}
+function onData(d){
+ if(d.t==='p'){other=d.p}
+ if(d.t==='s'&&!isHost){enemies=d.e;zone=d.z;over=d.o}
+ if(d.t==='f'){bullets.push({x:d.x,y:d.y,dx:d.dx,dy:d.dy,o:1})}
+}
+function wire(c){
+ conn=c;
+ c.on('open',()=>{setup()});
+ c.on('data',onData);
+}
+document.getElementById('host').onclick=()=>{
+ const code=String(Math.floor(1000+Math.random()*9000));
+ peer=new Peer('mhmtck-'+code);
+ isHost=true;
+ document.getElementById('msg').textContent='Kod: '+code+' - Arkadaşın katılsın...';
+ peer.on('connection',wire);
+};
+document.getElementById('join').onclick=()=>{
+ const code=document.getElementById('code').value;
+ peer=new Peer();
+ peer.on('open',()=>{wire(peer.connect('mhmtck-'+code))});
+ document.getElementById('msg').textContent='Bağlanıyor...';
+};
+const joyEl=document.getElementById('joy'),st=document.getElementById('stick');
+function jm(e){
+ const r=joyEl.getBoundingClientRect(),t=e.touches[0];
+ let x=t.clientX-r.left-65,y=t.clientY-r.top-65;
+ const l=Math.hypot(x,y),m=50;
+ if(l>m){x=x/l*m;y=y/l*m}
+ st.style.left=(40+x)+'px';st.style.top=(40+y)+'px';
+ joy.x=x/m;joy.y=y/m;
+}
+joyEl.addEventListener('touchstart',jm);joyEl.addEventListener('touchmove',jm);
+joyEl.addEventListener('touchend',()=>{joy.x=0;joy.y=0;st.style.left='40px';st.style.top='40px'});
+let lastFire=0;
+document.getElementById('fire').addEventListener('touchstart',()=>{
+ const n=Date.now();if(n-lastFire<200)return;lastFire=n;
+ bullets.push({x:me.x,y:me.y,dx:me.dx,dy:me.dy,o:0});
+ send({t:'f',x:me.x,y:me.y,dx:me.dx,dy:me.dy});
+});
+function update(){
+ if(over)return;
+ me.x=Math.max(20,Math.min(W-20,me.x+joy.x*4));
+ me.y=Math.max(20,Math.min(H-20,me.y+joy.y*4));
+ if(Math.hypot(joy.x,joy.y)>.2){const l=Math.hypot(joy.x,joy.y);me.dx=joy.x/l;me.dy=joy.y/l}
+ send({t:'p',p:me});
+ bullets.forEach(b=>{b.x+=b.dx*10;b.y+=b.dy*10});
+ bullets=bullets.filter(b=>b.x>0&&b.x<W&&b.y>0&&b.y<H);
+ if(isHost){
+  enemies.forEach(e=>{
+   const tg=Math.hypot(me.x-e.x,me.y-e.y)<Math.hypot(other.x-e.x,other.y-e.y)?me:other;
+   const a=Math.atan2(tg.y-e.y,tg.x-e.x);
+   if(zone>0){e.x+=Math.cos(a)*.8;e.y+=Math.sin(a)*.8}
+   if(Math.hypot(me.x-e.x,me.y-e.y)<22)me.hp-=.02;
+  });
+  bullets.forEach(b=>{enemies.forEach(e=>{if(Math.hypot(b.x-e.x,b.y-e.y)<20){e.hp--;b.x=-999}})});
+  enemies=enemies.filter(e=>e.hp>0);
+  if(enemies.length===0){
+   if(zone<2){zone++;spawn()}else{over=true}
+  }
+  send({t:'s',e:enemies,z:zone,o:over});
+ }
+}
+function draw(){
+ ctx.fillStyle=zones[zone].bg;ctx.fillRect(0,0,cv.width,cv.height);
+ const s=Math.min(cv.width/W,cv.height/H);
+ ctx.save();ctx.scale(s,s);
+ ctx.fillStyle='#2e7d32';ctx.beginPath();ctx.arc(me.x,me.y,18,0,7);ctx.fill();
+ ctx.fillStyle='#1565c0';ctx.beginPath();ctx.arc(other.x,other.y,18,0,7);ctx.fill();
+ ctx.fillStyle='#d32f2f';
+ enemies.forEach(e=>{ctx.fillRect(e.x-16,e.y-16,32,32)});
+ ctx.fillStyle='#ffd54f';
+ bullets.forEach(b=>{ctx.fillRect(b.x-3,b.y-3,6,6)});
+ ctx.restore();
+ document.getElementById('hud').textContent=over?'GÖREV TAMAMLANDI! Aferin Mehmetçik!':zones[zone].name+'  |  Düşman: '+enemies.length;
+}
+function loop(){update();draw();requestAnimationFrame(loop)}
+</script>
+</body>
+</html>
