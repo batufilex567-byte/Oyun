@@ -3,81 +3,146 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Mehmetçik Co-op</title>
+<title>Mehmetcik Co-op</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
-*{margin:0;padding:0;box-sizing:border-box;touch-action:none;user-select:none}
-body{background:#1b2412;color:#fff;font-family:sans-serif;overflow:hidden}
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#1b2412;z-index:10}
-#menu h1{color:#e8c547}
-button,input{font-size:20px;padding:12px 20px;border-radius:10px;border:0}
-button{background:#c8102e;color:#fff}
+*{margin:0;padding:0;box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none}
+body{background:#10150b;color:#fff;font-family:sans-serif;overflow:hidden}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#10150b;z-index:10;text-align:center;padding:10px}
+#menu h1{color:#e8c547;letter-spacing:2px}
+button,input{font-size:20px;padding:12px 20px;border-radius:8px;border:0}
+button{background:#8b1a1a;color:#fff}
 input{width:160px;text-align:center}
-#c{display:block;width:100vw;height:100vh}
-#fire{position:fixed;right:30px;bottom:40px;width:100px;height:100px;border-radius:50%;background:#c8102e;opacity:.8;display:flex;align-items:center;justify-content:center;font-weight:bold}
-#joy{position:fixed;left:30px;bottom:40px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.2)}
+#c{display:block;width:100vw;height:100vh;image-rendering:pixelated}
+#fire{position:fixed;right:28px;bottom:36px;width:96px;height:96px;border-radius:50%;background:rgba(139,26,26,.75);display:flex;align-items:center;justify-content:center;font-weight:bold;z-index:5}
+#joy{position:fixed;left:28px;bottom:36px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.18);z-index:5}
 #stick{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.6)}
-#hud{position:fixed;top:8px;left:0;right:0;text-align:center;font-size:18px;text-shadow:1px 1px 2px #000}
+#hud{position:fixed;top:6px;left:0;right:0;text-align:center;font-size:15px;text-shadow:1px 1px 2px #000;z-index:5;padding:0 8px}
+#bar{position:fixed;top:44px;left:10px;width:120px;height:10px;background:#400;z-index:5}
+#barin{height:100%;background:#4caf50;width:100%}
+#abar{position:fixed;top:60px;left:10px;width:120px;height:10px;background:#332;z-index:5;display:none}
+#abarin{height:100%;background:#e8c547;width:100%}
+#alab{position:fixed;top:72px;left:10px;font-size:11px;z-index:5;display:none}
 </style>
 </head>
 <body>
 <div id="menu">
-<h1>MEHMETÇİK CO-OP</h1>
+<h1>MEHMETCIK CO-OP</h1>
+<div>Iki kisilik gorev oyunu. Birbirinizi koruyun.</div>
 <button id="host">Oyun Kur</button>
 <input id="code" placeholder="Kod" maxlength="4" inputmode="numeric">
-<button id="join">Katıl</button>
+<button id="join">Katil</button>
 <div id="msg"></div>
 </div>
 <canvas id="c"></canvas>
 <div id="hud"></div>
+<div id="bar"><div id="barin"></div></div>
+<div id="abar"><div id="abarin"></div></div>
+<div id="alab">UYANIKLIK</div>
 <div id="joy"><div id="stick"></div></div>
-<div id="fire">ATEŞ</div>
+<div id="fire">ATES</div>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+ctx.imageSmoothingEnabled=false;
 function rs(){cv.width=innerWidth;cv.height=innerHeight}rs();addEventListener('resize',rs);
-const W=1600,H=1000;
-const zones=[
-{name:'POLİGON - Hedefleri vur!',bg:'#4a5d2a',n:6,hp:1},
-{name:'KARLI DAĞ - Düşmanı etkisiz hale getir!',bg:'#dfe8ee',n:10,hp:2},
-{name:'MAĞARA - Son görev!',bg:'#2b2622',n:14,hp:3}
+const W=2400,H=1500;
+
+/* GOREVLER. kind: 'fight' = catisma, 'guard' = nobet */
+const missions=[
+{kind:'fight',name:'GOREV 1: Poligon egitimi',sub:'Hedef tahtalarini vur',type:'range',bg:'#6b7d3a',n:10,hp:1,speed:0,shoot:false},
+{kind:'guard',name:'NOBET 1: Ates basinda nobet',sub:'Ates basinda dur, etrafi gozle. Kipirdayan golgeleri vur.',type:'snow',bg:'#cfd9e0',dur:60,spawnEvery:420,hp:1,speed:.7},
+{kind:'fight',name:'GOREV 2: Karli dag harekati',sub:'Dusman devriyesini etkisiz hale getir',type:'snow',bg:'#e3ebf0',n:14,hp:2,speed:.9,shoot:true},
+{kind:'guard',name:'NOBET 2: Dag karakolu nobeti',sub:'Karakolda yerinden ayrilma. Sis icinde hareketlere dikkat.',type:'rock',bg:'#7a6e5a',dur:80,spawnEvery:330,hp:2,speed:.85},
+{kind:'fight',name:'GOREV 3: Dag karakolu',sub:'Karakolu temizle',type:'rock',bg:'#7a6e5a',n:18,hp:3,speed:1.0,shoot:true},
+{kind:'guard',name:'NOBET 3: Karargah kapisi nobeti',sub:'Kapiyi koruyun. Gece, gorus dar. Uyanik kalin.',type:'night',bg:'#141a14',dur:100,spawnEvery:280,hp:2,speed:1.0},
+{kind:'fight',name:'GOREV 4: Magara temizligi',sub:'Magaraya gir, tum hedefleri etkisiz hale getir',type:'cave',bg:'#26211c',n:22,hp:3,speed:1.1,shoot:true},
+{kind:'guard',name:'NOBET 4: Magara girisi nobeti',sub:'Son nobet. Karanlikta uzun bekleyis.',type:'cave',bg:'#1c1a1a',dur:120,spawnEvery:240,hp:3,speed:1.1},
+{kind:'fight',name:'GOREV 5: Son operasyon',sub:'Komuta merkezini ele gecir',type:'cave',bg:'#1c1a1a',n:28,hp:4,speed:1.25,shoot:true}
 ];
-let zone=0,isHost=false,conn=null,peer=null;
-let me={x:300,y:500,dx:1,dy:0,hp:5},other={x:350,y:520,dx:1,dy:0,hp:5};
-let enemies=[],bullets=[],over=false;
-let joy={x:0,y:0};
-function spawn(){
- enemies=[];const z=zones[zone];
- for(let i=0;i<z.n;i++)enemies.push({x:700+Math.random()*800,y:60+Math.random()*880,hp:z.hp,t:Math.random()*100});
+
+let mi=0,isHost=false,conn=null,peer=null,started=false;
+let me={x:300,y:700,dx:1,dy:0,hp:100,walk:0};
+let other={x:360,y:740,dx:1,dy:0,hp:100,walk:0};
+let enemies=[],bullets=[],ebullets=[],obstacles=[],over=false,failed=false,msgT=0,msgTxt='';
+let joy={x:0,y:0},cam={x:0,y:0};
+let alert=100,guardLeft=0,spawnT=0,touching=false,guardPost={x:0,y:0};
+let frame=0;
+
+function rnd(a,b){return a+Math.random()*(b-a)}
+function isGuard(){return missions[mi].kind==='guard'}
+
+function buildMap(){
+ obstacles=[];
+ const m=missions[mi];
+ if(m.kind==='guard'){
+  /* nobet yeri: ortada, etrafinda birkac kaya */
+  guardPost={x:W/2,y:H/2};
+  for(let i=0;i<14;i++){
+   const a=rnd(0,6.28),r=rnd(260,480);
+   obstacles.push({x:guardPost.x+Math.cos(a)*r,y:guardPost.y+Math.sin(a)*r,w:rnd(50,90),h:rnd(50,90),t:m.type});
+  }
+  return;
+ }
+ const cnt=m.type==='cave'?40:28;
+ for(let i=0;i<cnt;i++){
+  obstacles.push({x:rnd(450,W-100),y:rnd(60,H-120),w:rnd(50,110),h:rnd(50,110),t:m.type});
+ }
 }
+function spawn(){
+ enemies=[];ebullets=[];
+ const m=missions[mi];
+ if(m.kind==='guard'){
+  me.x=guardPost.x-30;me.y=guardPost.y;other.x=guardPost.x+30;other.y=guardPost.y;
+  guardLeft=m.dur*60;spawnT=m.spawnEvery;alert=100;
+ } else {
+  for(let i=0;i<m.n;i++){
+   enemies.push({id:i,x:rnd(700,W-80),y:rnd(80,H-80),hp:m.hp,dx:-1,dy:0,cd:rnd(60,200),walk:0});
+  }
+  me.x=300;me.y=700;other.x=360;other.y=740;
+ }
+ msgTxt=m.name+' - '+m.sub;msgT=300;
+}
+function startMission(){buildMap();spawn()}
+
 function setup(){
  document.getElementById('menu').style.display='none';
- if(isHost)spawn();
+ started=true;
+ if(isHost){startMission();send({t:'map',o:obstacles,mi:mi,gp:guardPost})}
  loop();
 }
 function send(d){if(conn&&conn.open)conn.send(d)}
 function onData(d){
  if(d.t==='p'){other=d.p}
- if(d.t==='s'&&!isHost){enemies=d.e;zone=d.z;over=d.o}
- if(d.t==='f'){bullets.push({x:d.x,y:d.y,dx:d.dx,dy:d.dy,o:1})}
+ if(d.t==='map'&&!isHost){
+  obstacles=d.o;mi=d.mi;guardPost=d.gp||guardPost;
+  const m=missions[mi];
+  if(m.kind==='guard'){me.x=guardPost.x-30;me.y=guardPost.y;guardLeft=m.dur*60;alert=100}
+  else{me.x=300;me.y=700}
+  msgTxt=m.name+' - '+m.sub;msgT=300;
+ }
+ if(d.t==='s'&&!isHost){enemies=d.e;ebullets=d.eb;over=d.o;failed=d.f;guardLeft=d.gl}
+ if(d.t==='f'){bullets.push({x:d.x,y:d.y,dx:d.dx,dy:d.dy,life:90})}
 }
 function wire(c){
  conn=c;
  c.on('open',()=>{setup()});
  c.on('data',onData);
+ c.on('close',()=>{msgTxt='Arkadas baglantisi koptu';msgT=999})
 }
 document.getElementById('host').onclick=()=>{
  const code=String(Math.floor(1000+Math.random()*9000));
  peer=new Peer('mhmtck-'+code);
  isHost=true;
- document.getElementById('msg').textContent='Kod: '+code+' - Arkadaşın katılsın...';
+ document.getElementById('msg').textContent='Kod: '+code+'  (Arkadasin katilsin, bu sayfayi kapatma)';
  peer.on('connection',wire);
 };
 document.getElementById('join').onclick=()=>{
  const code=document.getElementById('code').value;
  peer=new Peer();
  peer.on('open',()=>{wire(peer.connect('mhmtck-'+code))});
- document.getElementById('msg').textContent='Bağlanıyor...';
+ document.getElementById('msg').textContent='Baglaniyor...';
 };
+
 const joyEl=document.getElementById('joy'),st=document.getElementById('stick');
 function jm(e){
  const r=joyEl.getBoundingClientRect(),t=e.touches[0];
@@ -89,47 +154,235 @@ function jm(e){
 }
 joyEl.addEventListener('touchstart',jm);joyEl.addEventListener('touchmove',jm);
 joyEl.addEventListener('touchend',()=>{joy.x=0;joy.y=0;st.style.left='40px';st.style.top='40px'});
+
+/* Nobette uyaniklik: ekrana bir parmak basili tutulmali */
+cv.addEventListener('touchstart',()=>{touching=true});
+cv.addEventListener('touchend',()=>{touching=false});
+joyEl.addEventListener('touchstart',()=>{touching=true});
+joyEl.addEventListener('touchend',()=>{touching=false});
+
 let lastFire=0;
-document.getElementById('fire').addEventListener('touchstart',()=>{
- const n=Date.now();if(n-lastFire<200)return;lastFire=n;
- bullets.push({x:me.x,y:me.y,dx:me.dx,dy:me.dy,o:0});
+const fireEl=document.getElementById('fire');
+fireEl.addEventListener('touchstart',()=>{
+ touching=true;
+ if(over||failed)return;
+ const n=Date.now();if(n-lastFire<260)return;lastFire=n;
+ bullets.push({x:me.x,y:me.y,dx:me.dx,dy:me.dy,life:90});
  send({t:'f',x:me.x,y:me.y,dx:me.dx,dy:me.dy});
 });
-function update(){
- if(over)return;
- me.x=Math.max(20,Math.min(W-20,me.x+joy.x*4));
- me.y=Math.max(20,Math.min(H-20,me.y+joy.y*4));
- if(Math.hypot(joy.x,joy.y)>.2){const l=Math.hypot(joy.x,joy.y);me.dx=joy.x/l;me.dy=joy.y/l}
- send({t:'p',p:me});
- bullets.forEach(b=>{b.x+=b.dx*10;b.y+=b.dy*10});
- bullets=bullets.filter(b=>b.x>0&&b.x<W&&b.y>0&&b.y<H);
- if(isHost){
-  enemies.forEach(e=>{
-   const tg=Math.hypot(me.x-e.x,me.y-e.y)<Math.hypot(other.x-e.x,other.y-e.y)?me:other;
-   const a=Math.atan2(tg.y-e.y,tg.x-e.x);
-   if(zone>0){e.x+=Math.cos(a)*.8;e.y+=Math.sin(a)*.8}
-   if(Math.hypot(me.x-e.x,me.y-e.y)<22)me.hp-=.02;
-  });
-  bullets.forEach(b=>{enemies.forEach(e=>{if(Math.hypot(b.x-e.x,b.y-e.y)<20){e.hp--;b.x=-999}})});
-  enemies=enemies.filter(e=>e.hp>0);
-  if(enemies.length===0){
-   if(zone<2){zone++;spawn()}else{over=true}
-  }
-  send({t:'s',e:enemies,z:zone,o:over});
+fireEl.addEventListener('touchend',()=>{touching=false});
+
+function hitObs(x,y,r){
+ for(const o of obstacles){
+  if(x+r>o.x&&x-r<o.x+o.w&&y+r>o.y&&y-r<o.y+o.h)return true;
  }
+ return false;
 }
-function draw(){
- ctx.fillStyle=zones[zone].bg;ctx.fillRect(0,0,cv.width,cv.height);
- const s=Math.min(cv.width/W,cv.height/H);
- ctx.save();ctx.scale(s,s);
- ctx.fillStyle='#2e7d32';ctx.beginPath();ctx.arc(me.x,me.y,18,0,7);ctx.fill();
- ctx.fillStyle='#1565c0';ctx.beginPath();ctx.arc(other.x,other.y,18,0,7);ctx.fill();
- ctx.fillStyle='#d32f2f';
- enemies.forEach(e=>{ctx.fillRect(e.x-16,e.y-16,32,32)});
- ctx.fillStyle='#ffd54f';
- bullets.forEach(b=>{ctx.fillRect(b.x-3,b.y-3,6,6)});
+
+function update(){
+ frame++;
+ if(over||failed)return;
+ const m=missions[mi];
+ const sp=m.kind==='guard'?1.6:3.2;
+ const nx=me.x+joy.x*sp,ny=me.y+joy.y*sp;
+ if(!hitObs(nx,me.y,12))me.x=Math.max(20,Math.min(W-20,nx));
+ if(!hitObs(me.x,ny,12))me.y=Math.max(20,Math.min(H-20,ny));
+ if(Math.hypot(joy.x,joy.y)>.2){
+  const l=Math.hypot(joy.x,joy.y);me.dx=joy.x/l;me.dy=joy.y/l;me.walk+=.2;
+ }
+ send({t:'p',p:me});
+
+ bullets.forEach(b=>{b.x+=b.dx*11;b.y+=b.dy*11;b.life--;if(hitObs(b.x,b.y,2))b.life=0});
+ bullets=bullets.filter(b=>b.life>0);
+
+ /* Nobet kurallari: yerinden ayrilma, ekrana dokunmayi birakma */
+ if(m.kind==='guard'){
+  const away=Math.hypot(me.x-guardPost.x,me.y-guardPost.y);
+  if(!touching)alert-=0.12; else alert=Math.min(100,alert+0.05);
+  if(away>140)alert-=0.15;
+  if(alert<=0){failed=true}
+ }
+
+ if(isHost){
+  if(m.kind==='guard'){
+   guardLeft--;
+   spawnT--;
+   if(spawnT<=0){
+    spawnT=m.spawnEvery*rnd(.7,1.2);
+    const a=rnd(0,6.28),r=700;
+    enemies.push({id:Date.now(),x:guardPost.x+Math.cos(a)*r,y:guardPost.y+Math.sin(a)*r,hp:m.hp,dx:0,dy:0,cd:100,walk:0});
+   }
+   enemies.forEach(e=>{
+    const d1=Math.hypot(me.x-e.x,me.y-e.y),d2=Math.hypot(other.x-e.x,other.y-e.y);
+    const tg=d1<d2?me:other;
+    const a=Math.atan2(tg.y-e.y,tg.x-e.x);
+    e.dx=Math.cos(a);e.dy=Math.sin(a);e.walk+=.12;
+    const ex=e.x+e.dx*m.speed*.5,ey=e.y+e.dy*m.speed*.5;
+    if(!hitObs(ex,e.y,12))e.x=ex;
+    if(!hitObs(e.x,ey,12))e.y=ey;
+    if(Math.hypot(e.x-me.x,e.y-me.y)<22){me.hp-=.15}
+    if(Math.hypot(e.x-other.x,e.y-other.y)<22){other.hp-=.15}
+   });
+   bullets.forEach(b=>{enemies.forEach(e=>{if(Math.hypot(b.x-e.x,b.y-e.y)<18){e.hp--;b.life=0}})});
+   enemies=enemies.filter(e=>e.hp>0);
+   if(me.hp<=0&&other.hp<=0)failed=true;
+   if(guardLeft<=0){
+    if(mi<missions.length-1){mi++;startMission();send({t:'map',o:obstacles,mi:mi,gp:guardPost});me.hp=100;other.hp=100}
+    else over=true;
+   }
+   send({t:'s',e:enemies,eb:ebullets,o:over,f:failed,gl:guardLeft});
+   if(msgT>0)msgT--;
+   return;
+  }
+  enemies.forEach(e=>{
+   const d1=Math.hypot(me.x-e.x,me.y-e.y),d2=Math.hypot(other.x-e.x,other.y-e.y);
+   const tg=d1<d2?me:other,dist=Math.min(d1,d2);
+   const a=Math.atan2(tg.y-e.y,tg.x-e.x);
+   e.dx=Math.cos(a);e.dy=Math.sin(a);
+   if(m.speed>0&&dist>260){
+    const ex=e.x+e.dx*m.speed*0.6,ey=e.y+e.dy*m.speed*0.6;
+    if(!hitObs(ex,e.y,12))e.x=ex;
+    if(!hitObs(e.x,ey,12))e.y=ey;
+    e.walk+=.15;
+   }
+   if(m.shoot&&dist<520){
+    e.cd--;
+    if(e.cd<=0){
+     e.cd=rnd(100,200)/m.speed;
+     const sp2=rnd(-.15,.15);
+     ebullets.push({x:e.x,y:e.y,dx:Math.cos(a+sp2),dy:Math.sin(a+sp2),life:70});
+    }
+   }
+  });
+  ebullets.forEach(b=>{
+   b.x+=b.dx*6;b.y+=b.dy*6;b.life--;
+   if(hitObs(b.x,b.y,2))b.life=0;
+   if(Math.hypot(b.x-me.x,b.y-me.y)<14){me.hp-=7;b.life=0}
+   if(Math.hypot(b.x-other.x,b.y-other.y)<14){other.hp-=7;b.life=0}
+  });
+  ebullets=ebullets.filter(b=>b.life>0);
+  bullets.forEach(b=>{enemies.forEach(e=>{if(Math.hypot(b.x-e.x,b.y-e.y)<16){e.hp--;b.life=0}})});
+  enemies=enemies.filter(e=>e.hp>0);
+  if(me.hp<100)me.hp+=.01;
+  if(me.hp<=0&&other.hp<=0){failed=true}
+  if(enemies.length===0){
+   if(mi<missions.length-1){mi++;startMission();send({t:'map',o:obstacles,mi:mi,gp:guardPost});me.hp=100;other.hp=100}
+   else over=true;
+  }
+  send({t:'s',e:enemies,eb:ebullets,o:over,f:failed,gl:guardLeft});
+ }
+ if(msgT>0)msgT--;
+}
+
+function drawSoldier(x,y,dx,dy,walk,col,helm){
+ const ang=Math.atan2(dy,dx);
+ const leg=Math.sin(walk*2)*3;
+ ctx.save();
+ ctx.translate(x,y);
+ ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(-9,-6,18,16);
+ ctx.rotate(ang);
+ ctx.fillStyle='#2c3320';
+ ctx.fillRect(-6+leg,-8,8,5);
+ ctx.fillRect(-6-leg,3,8,5);
+ ctx.fillStyle=col;ctx.fillRect(-7,-8,14,16);
+ ctx.fillStyle='rgba(0,0,0,.25)';
+ ctx.fillRect(-4,-5,4,4);ctx.fillRect(1,1,4,4);
+ ctx.fillStyle=col;ctx.fillRect(2,-10,10,4);ctx.fillRect(2,6,10,4);
+ ctx.fillStyle='#1a1a1a';ctx.fillRect(4,-2,20,4);
+ ctx.fillStyle=helm;ctx.fillRect(-6,-6,11,12);
+ ctx.fillStyle='#d9b38c';ctx.fillRect(3,-3,3,6);
  ctx.restore();
- document.getElementById('hud').textContent=over?'GÖREV TAMAMLANDI! Aferin Mehmetçik!':zones[zone].name+'  |  Düşman: '+enemies.length;
+}
+
+function drawFire(x,y){
+ ctx.fillStyle='#3b2a1a';ctx.fillRect(x-14,y+4,28,6);
+ const f=Math.sin(frame*.3)*3;
+ ctx.fillStyle='#d94a14';ctx.fillRect(x-9,y-10+f,18,16);
+ ctx.fillStyle='#f5a623';ctx.fillRect(x-5,y-14+f,10,14);
+ ctx.fillStyle='#ffe58a';ctx.fillRect(x-2,y-8+f,4,8);
+}
+
+function drawObs(o){
+ if(o.t==='snow'){ctx.fillStyle='#9fb2bf';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.fillStyle='#fff';ctx.fillRect(o.x,o.y,o.w,10)}
+ else if(o.t==='rock'){ctx.fillStyle='#55493a';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.fillStyle='#6d5f4c';ctx.fillRect(o.x+4,o.y+4,o.w-14,o.h-14)}
+ else if(o.t==='cave'){ctx.fillStyle='#14110e';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.fillStyle='#2a241e';ctx.fillRect(o.x+3,o.y+3,o.w-8,o.h-8)}
+ else if(o.t==='night'){ctx.fillStyle='#0b0f0b';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.fillStyle='#1b251b';ctx.fillRect(o.x+3,o.y+3,o.w-8,o.h-8)}
+ else {ctx.fillStyle='#3a4a22';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.fillStyle='#4c5f2e';ctx.fillRect(o.x+4,o.y+4,o.w-10,o.h-10)}
+}
+
+function draw(){
+ const m=missions[mi];
+ ctx.fillStyle=m.bg;ctx.fillRect(0,0,cv.width,cv.height);
+ const sc=Math.max(1.6,cv.height/520);
+ const vw=cv.width/sc,vh=cv.height/sc;
+ cam.x=Math.max(0,Math.min(W-vw,me.x-vw/2));
+ cam.y=Math.max(0,Math.min(H-vh,me.y-vh/2));
+ ctx.save();
+ ctx.scale(sc,sc);
+ ctx.translate(-cam.x,-cam.y);
+ ctx.fillStyle='rgba(0,0,0,.07)';
+ for(let gx=0;gx<W;gx+=80)for(let gy=0;gy<H;gy+=80){if(((gx+gy)/80)%2===0)ctx.fillRect(gx,gy,80,80)}
+ ctx.strokeStyle='#000';ctx.lineWidth=6;ctx.strokeRect(0,0,W,H);
+ obstacles.forEach(drawObs);
+ if(m.kind==='guard'){
+  drawFire(guardPost.x,guardPost.y);
+  ctx.strokeStyle='rgba(232,197,71,.35)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(guardPost.x,guardPost.y,140,0,6.28);ctx.stroke();
+ }
+ enemies.forEach(e=>{
+  if(m.type==='range'){
+   ctx.fillStyle='#5a4326';ctx.fillRect(e.x-3,e.y,6,18);
+   ctx.fillStyle='#e8e0c8';ctx.fillRect(e.x-12,e.y-22,24,26);
+   ctx.fillStyle='#a11';ctx.fillRect(e.x-7,e.y-17,14,16);
+   ctx.fillStyle='#e8e0c8';ctx.fillRect(e.x-3,e.y-12,6,6);
+  } else if(m.kind==='guard'){
+   ctx.fillStyle='rgba(20,20,20,.75)';ctx.fillRect(e.x-9,e.y-9,18,18);
+   ctx.fillStyle='rgba(180,40,40,.8)';ctx.fillRect(e.x-3,e.y-3,6,6);
+  } else {
+   drawSoldier(e.x,e.y,e.dx,e.dy,e.walk,'#5b5338','#3a3a30');
+  }
+ });
+ drawSoldier(other.x,other.y,other.dx,other.dy,other.walk,'#3f5a30','#2b3d21');
+ drawSoldier(me.x,me.y,me.dx,me.dy,me.walk,'#4a6b35','#33492a');
+ ctx.fillStyle='#ffd54f';
+ bullets.forEach(b=>{ctx.fillRect(b.x-2,b.y-2,4,4)});
+ ctx.fillStyle='#ff6b35';
+ ebullets.forEach(b=>{ctx.fillRect(b.x-2,b.y-2,4,4)});
+ ctx.restore();
+
+ /* karanlik efektleri */
+ if(m.type==='cave'||m.type==='night'){
+  const rad=m.type==='night'?Math.max(cv.width,cv.height)*.38:Math.max(cv.width,cv.height)*.6;
+  const g=ctx.createRadialGradient(cv.width/2,cv.height/2,50,cv.width/2,cv.height/2,rad);
+  g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.88)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height);
+ }
+ if(m.type==='snow'){
+  ctx.fillStyle='rgba(255,255,255,.7)';
+  for(let i=0;i<50;i++){const sx=(i*97+Date.now()/20)%cv.width,sy=(i*53+Date.now()/9)%cv.height;ctx.fillRect(sx,sy,3,3)}
+ }
+ if(m.type==='rock'&&m.kind==='guard'){
+  ctx.fillStyle='rgba(200,200,200,.12)';ctx.fillRect(0,0,cv.width,cv.height);
+ }
+
+ /* HUD */
+ document.getElementById('barin').style.width=Math.max(0,me.hp)+'%';
+ const ab=document.getElementById('abar'),al=document.getElementById('alab');
+ if(m.kind==='guard'){
+  ab.style.display='block';al.style.display='block';
+  document.getElementById('abarin').style.width=Math.max(0,alert)+'%';
+ } else {ab.style.display='none';al.style.display='none'}
+ let t;
+ if(m.kind==='guard')t=m.name+'  |  Kalan sure: '+Math.max(0,Math.ceil(guardLeft/60))+' sn';
+ else t=m.name+'  |  Kalan: '+enemies.length;
+ if(over)t='TUM GOREVLER TAMAMLANDI! Tebrikler Mehmetcikler!';
+ if(failed)t=m.kind==='guard'?'NOBETTE UYUDUNUZ! Sayfayi yenileyip tekrar deneyin.':'GOREV BASARISIZ. Sayfayi yenileyip tekrar deneyin.';
+ document.getElementById('hud').textContent=t;
+ if(msgT>0&&!over&&!failed){
+  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(cv.width/2-280,80,560,40);
+  ctx.fillStyle='#fff';ctx.font='15px sans-serif';ctx.textAlign='center';
+  ctx.fillText(msgTxt,cv.width/2,106);
+ }
 }
 function loop(){update();draw();requestAnimationFrame(loop)}
 </script>
